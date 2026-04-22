@@ -1,0 +1,66 @@
+services:
+  metis-ui:
+    build:
+      context: ./metis-ui
+      args:
+        VITE_METIS_API_URL: ${VITE_METIS_API_URL:-http://localhost:3010}
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+    container_name: the-metis-ui
+    ports:
+      - "5173:80"
+    depends_on:
+      - metis-api
+    restart: unless-stopped
+
+  metis-api:
+    build: ./metis-api
+    container_name: the-metis-api
+    ports:
+      - "3010:3010"
+    env_file: ./metis-api/.env
+    environment:
+      - REDIS_HOST=metis-redis
+      - PYTHON_EXECUTOR_URL=http://metis-python-executor:8001
+    depends_on:
+      metis-redis:
+        condition: service_healthy
+      metis-python-executor:
+        condition: service_healthy
+    networks:
+      - default
+      - metis-internal
+    restart: unless-stopped
+
+  metis-redis:
+    image: redis:7-alpine
+    container_name: the-metis-redis
+    # ports removed — Redis only accessible from internal Docker network
+    volumes:
+      - metis_redis_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  metis-python-executor:
+    build: ./metis-python-executor
+    container_name: the-metis-python-executor
+    networks:
+      - metis-internal
+    restart: unless-stopped
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  metis-internal:
+    internal: true
+
+volumes:
+  metis_redis_data:
