@@ -76,6 +76,12 @@ svg {
   padding: 32px;
 }
 
+.surface {
+  background: var(--surface-base);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-soft);
+}
+
 .app-card {
   max-width: 960px;
   margin: 0 auto;
