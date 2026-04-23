@@ -1,75 +1,120 @@
-import { Button } from '../components/ui/button'
-import { FilterBar } from '../components/shared/FilterBar'
+import { Link } from 'react-router-dom'
 import { IndexPageLayout } from '../app/layout/templates/IndexPageLayout'
+import { Button } from '../components/ui/button'
 import { MetricCard } from '../components/shared/MetricCard'
 import { StatusBadge } from '../components/shared/StatusBadge'
+import { formatTimestamp } from '../lib/format'
+import { OVERVIEW_METRICS, QUICK_ACTIONS, RECENT_ACTIVITY } from '../lib/workbench-data'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
 
 export function OverviewPage() {
   return (
     <IndexPageLayout
       title="Overview"
-      description="System-wide health, activity, and quick access into the workbench."
-      actions={<Button>Refresh</Button>}
-      metrics={
+      description="System-wide health, recent activity, and direct paths into the workbench."
+      actions={
         <>
-          <MetricCard label="Active agents" value="12" delta="+2" helper="3 changed this week" />
-          <MetricCard label="Queued runs" value="8" delta="-1" helper="All within SLA" />
-          <MetricCard label="Open conversations" value="24" delta="+5" helper="Last 24 hours" />
+          <Button variant="outline">Export snapshot</Button>
+          <Button>Refresh</Button>
         </>
       }
-      filters={
-        <FilterBar
-          pageKey="overview"
-          title="Live activity"
-          description="A lightweight landing view using the shared filter and density controls."
-          searchPlaceholder="Search overview"
-          filters={<StatusBadge status="ready" />}
+      metrics={OVERVIEW_METRICS.map((metric) => (
+        <MetricCard
+          key={metric.label}
+          label={metric.label}
+          value={metric.value}
+          delta={metric.delta}
+          helper={metric.helper}
         />
-      }
+      ))}
     >
-      <section className="surface overview-panel">
-        <div className="overview-panel__header">
-          <div>
-            <p className="overview-panel__eyebrow">Recent items</p>
-            <h3 className="overview-panel__title">System highlights</h3>
+      <div className="overview-dashboard">
+        <section className="overview-card surface">
+          <div className="overview-card__header">
+            <div>
+              <p className="overview-card__eyebrow">Recent activity</p>
+              <h3 className="overview-card__title">What changed most recently</h3>
+            </div>
+            <StatusBadge status="ready" label="Healthy" />
           </div>
-          <StatusBadge status="ready" label="Healthy" />
-        </div>
 
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Updated</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow>
-              <TableCell>Support agent</TableCell>
-              <TableCell>
-                <StatusBadge status="ready" />
-              </TableCell>
-              <TableCell>2 minutes ago</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Doc sync</TableCell>
-              <TableCell>
-                <StatusBadge status="syncing" />
-              </TableCell>
-              <TableCell>13 minutes ago</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Customer onboarding run</TableCell>
-              <TableCell>
-                <StatusBadge status="running" />
-              </TableCell>
-              <TableCell>Running now</TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-      </section>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Item</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Activity</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {RECENT_ACTIVITY.map((item) => (
+                <TableRow key={item.id}>
+                  <TableCell>
+                    <div className="table-link-cell">
+                      <Link className="table-link-cell__title" to={item.route}>
+                        {item.title}
+                      </Link>
+                      <p className="table-link-cell__copy">{item.detail}</p>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge status={item.status} />
+                  </TableCell>
+                  <TableCell>{formatTimestamp(item.updatedAt)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </section>
+
+        <aside className="overview-rail">
+          <section className="overview-card surface">
+            <div className="overview-card__header">
+              <div>
+                <p className="overview-card__eyebrow">Quick actions</p>
+                <h3 className="overview-card__title">Jump into common flows</h3>
+              </div>
+            </div>
+
+            <div className="quick-actions">
+              {QUICK_ACTIONS.map((action) => (
+                <Link
+                  key={action.label}
+                  className={`quick-actions__item ui-button ui-button--${action.tone === 'primary' ? 'default' : 'secondary'}`}
+                  to={action.to}
+                >
+                  <span className="quick-actions__item-label">{action.label}</span>
+                  <span className="quick-actions__item-copy">{action.description}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <section className="overview-card surface">
+            <div className="overview-card__header">
+              <div>
+                <p className="overview-card__eyebrow">Current state</p>
+                <h3 className="overview-card__title">Operational summary</h3>
+              </div>
+            </div>
+
+            <div className="overview-state-list">
+              <div className="overview-state-list__item">
+                <span>Run backlog</span>
+                <StatusBadge status="queued" label="7 queued" />
+              </div>
+              <div className="overview-state-list__item">
+                <span>Open threads</span>
+                <StatusBadge status="open" label="24 active" />
+              </div>
+              <div className="overview-state-list__item">
+                <span>Published agents</span>
+                <StatusBadge status="ready" label="12 ready" />
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
     </IndexPageLayout>
   )
 }

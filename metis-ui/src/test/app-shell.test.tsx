@@ -32,6 +32,6 @@ describe('app shell', () => {
 
     expect(screen.getByRole('heading', { name: 'Overview', level: 1 })).toBeInTheDocument()
     expect(screen.getByText(/system-wide health/i)).toBeInTheDocument()
-    expect(screen.getByText(/active agents/i)).toBeInTheDocument()
+    expect(screen.getByText(/healthy services/i)).toBeInTheDocument()
   })
 })
