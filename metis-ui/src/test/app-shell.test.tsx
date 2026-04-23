@@ -12,7 +12,7 @@ describe('app shell', () => {
       </AppProviders>,
     )
 
-    expect(screen.getByRole('banner')).toBeInTheDocument()
+    expect(screen.getAllByRole('banner')).toHaveLength(2)
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Bottom' })).toBeInTheDocument()
 
@@ -31,6 +31,7 @@ describe('app shell', () => {
     }
 
     expect(screen.getByRole('heading', { name: 'Overview', level: 1 })).toBeInTheDocument()
-    expect(screen.getByText(/route placeholder/i)).toBeInTheDocument()
+    expect(screen.getByText(/system-wide health/i)).toBeInTheDocument()
+    expect(screen.getByText(/active agents/i)).toBeInTheDocument()
   })
 })
