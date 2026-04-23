@@ -3,13 +3,11 @@ import { describe, expect, it } from 'vitest'
 import App from '../App'
 
 describe('App', () => {
-  it('renders the locked token foundation copy', () => {
+  it('renders the application shell', () => {
     render(<App />)
 
-    expect(
-      screen.getByRole('heading', {
-        name: /locked visual foundation for the redesigned frontend/i,
-      }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('banner')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Overview', level: 1 })).toBeInTheDocument()
   })
 })
