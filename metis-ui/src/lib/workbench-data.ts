@@ -1,4 +1,10 @@
-import type { AgentDetail, ConversationDetail, RunDetail } from './types'
+import type {
+  AgentDetail,
+  ConversationDetail,
+  KnowledgeBaseDetail,
+  RunDetail,
+  ToolDetail,
+} from './types'
 
 export interface OverviewMetric {
   label: string
@@ -390,6 +396,392 @@ export function findRun(runId: string) {
 export function findConversation(conversationId: string) {
   return CONVERSATIONS.find((conversation) => conversation.id === conversationId)
 }
+
+export interface ToolRecord extends ToolDetail {
+  owner: string
+  route: string
+  nodeCount: number
+  lastRunAt: string
+  lastRunLabel: string
+  notes: string
+}
+
+export const TOOLS: ToolRecord[] = [
+  {
+    id: 'tool-inbox',
+    name: 'Inbox Router',
+    kind: 'workflow',
+    status: 'active',
+    updatedAt: '2026-04-23T09:02:00Z',
+    description: 'Routes inbound requests into the correct pipeline and captures context.',
+    schema: {
+      type: 'object',
+      properties: {
+        source: { type: 'string' },
+        urgency: { type: 'string' },
+        payload: { type: 'object' },
+      },
+    },
+    owner: 'Ayla',
+    route: '/tools/tool-inbox',
+    nodeCount: 4,
+    lastRunAt: '2026-04-23T09:08:00Z',
+    lastRunLabel: 'Today 09:08',
+    notes: 'Used by the support intake flow.',
+  },
+  {
+    id: 'tool-lookup',
+    name: 'Account Lookup',
+    kind: 'lookup',
+    status: 'active',
+    updatedAt: '2026-04-22T18:16:00Z',
+    description: 'Pulls account metadata and returns normalized lookup results.',
+    schema: {
+      type: 'object',
+      properties: {
+        accountId: { type: 'string' },
+        includeHistory: { type: 'boolean' },
+      },
+    },
+    owner: 'Mina',
+    route: '/tools/tool-lookup',
+    nodeCount: 3,
+    lastRunAt: '2026-04-23T07:44:00Z',
+    lastRunLabel: 'Today 07:44',
+    notes: 'Shared by support and operations tooling.',
+  },
+  {
+    id: 'tool-kb',
+    name: 'Knowledge Fetch',
+    kind: 'retrieval',
+    status: 'draft',
+    updatedAt: '2026-04-22T11:03:00Z',
+    description: 'Searches knowledge bases and consolidates top matches for agent use.',
+    schema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string' },
+        kbId: { type: 'string' },
+        limit: { type: 'number' },
+      },
+    },
+    owner: 'Iris',
+    route: '/tools/tool-kb',
+    nodeCount: 5,
+    lastRunAt: '2026-04-22T11:22:00Z',
+    lastRunLabel: 'Apr 22 11:22',
+    notes: 'Still tuning retrieval ranking and citations.',
+  },
+  {
+    id: 'tool-alerts',
+    name: 'Alert Dispatcher',
+    kind: 'notification',
+    status: 'error',
+    updatedAt: '2026-04-21T20:14:00Z',
+    description: 'Builds alert payloads and fans them out to the incident channels.',
+    schema: {
+      type: 'object',
+      properties: {
+        severity: { type: 'string' },
+        channel: { type: 'string' },
+        message: { type: 'string' },
+      },
+    },
+    owner: 'Jules',
+    route: '/tools/tool-alerts',
+    nodeCount: 4,
+    lastRunAt: '2026-04-21T20:30:00Z',
+    lastRunLabel: 'Apr 21 20:30',
+    notes: 'Last run failed after a channel validation mismatch.',
+  },
+  {
+    id: 'tool-search',
+    name: 'Semantic Search',
+    kind: 'retrieval',
+    status: 'active',
+    updatedAt: '2026-04-23T08:20:00Z',
+    description: 'Creates dense queries and returns ranked semantic matches.',
+    schema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string' },
+        threshold: { type: 'number' },
+      },
+    },
+    owner: 'Iris',
+    route: '/tools/tool-search',
+    nodeCount: 4,
+    lastRunAt: '2026-04-23T08:25:00Z',
+    lastRunLabel: 'Today 08:25',
+    notes: 'Backs the knowledge base search panel.',
+  },
+]
+
+export function findTool(toolId: string) {
+  return TOOLS.find((tool) => tool.id === toolId)
+}
+
+export interface KnowledgeBaseRecord extends KnowledgeBaseDetail {
+  route: string
+  owner: string
+  sourceLabel: string
+  ingestLabel: string
+  ingestProgress: number
+  lastSyncedAt: string
+  searchMatches: Array<{
+    id: string
+    title: string
+    score: string
+    excerpt: string
+  }>
+  documents: Array<{
+    title: string
+    status: string
+    updatedAt: string
+    summary: string
+  }>
+  events: Array<{
+    label: string
+    detail: string
+    status: string
+  }>
+}
+
+export const KNOWLEDGE_BASES: KnowledgeBaseRecord[] = [
+  {
+    id: 'kb-support',
+    name: 'Support KB',
+    status: 'ready',
+    documentCount: 184,
+    updatedAt: '2026-04-23T08:46:00Z',
+    description: 'Product support articles, escalation playbooks, and customer response snippets.',
+    sourceCount: 12,
+    route: '/knowledge-bases/kb-support',
+    owner: 'Ayla',
+    sourceLabel: 'Docs site + tickets',
+    ingestLabel: 'Completed',
+    ingestProgress: 100,
+    lastSyncedAt: '2026-04-23T08:46:00Z',
+    searchMatches: [
+      {
+        id: 'match-1',
+        title: 'Replacement procedure',
+        score: '0.96',
+        excerpt: 'Use the express replacement lane when the customer reports a hardware failure.',
+      },
+      {
+        id: 'match-2',
+        title: 'Weekend escalation policy',
+        score: '0.92',
+        excerpt: 'Escalations after hours should be routed to the support on-call queue.',
+      },
+    ],
+    documents: [
+      {
+        title: 'Replacement procedure',
+        status: 'ready',
+        updatedAt: '2026-04-23T07:58:00Z',
+        summary: 'Step-by-step guidance for replacing damaged hardware.',
+      },
+      {
+        title: 'Escalation matrix',
+        status: 'ready',
+        updatedAt: '2026-04-22T18:04:00Z',
+        summary: 'Who handles what when the support queue is overloaded.',
+      },
+    ],
+    events: [
+      { label: 'Chunking', detail: '184 documents indexed into 1,204 chunks.', status: 'ready' },
+      { label: 'Embedding sync', detail: 'Latest vector batch finished successfully.', status: 'ready' },
+    ],
+  },
+  {
+    id: 'kb-billing',
+    name: 'Billing KB',
+    status: 'syncing',
+    documentCount: 68,
+    updatedAt: '2026-04-23T08:12:00Z',
+    description: 'Billing rules, customer invoices, and account hold resolution notes.',
+    sourceCount: 7,
+    route: '/knowledge-bases/kb-billing',
+    owner: 'Jules',
+    sourceLabel: 'Ledger + billing docs',
+    ingestLabel: 'Syncing',
+    ingestProgress: 68,
+    lastSyncedAt: '2026-04-23T08:12:00Z',
+    searchMatches: [
+      {
+        id: 'match-1',
+        title: 'Account hold reasons',
+        score: '0.88',
+        excerpt: 'The hold is usually caused by a missing invoice confirmation or a policy review.',
+      },
+      {
+        id: 'match-2',
+        title: 'Discount approval',
+        score: '0.81',
+        excerpt: 'Enterprise discounts require finance approval and a tracked revision ID.',
+      },
+    ],
+    documents: [
+      {
+        title: 'Invoice reversal policy',
+        status: 'ready',
+        updatedAt: '2026-04-22T20:11:00Z',
+        summary: 'How to reverse malformed invoices without breaking the audit trail.',
+      },
+      {
+        title: 'Billing hold playbook',
+        status: 'syncing',
+        updatedAt: '2026-04-23T08:12:00Z',
+        summary: 'Operational guidance for lifting and reapplying account holds.',
+      },
+    ],
+    events: [
+      { label: 'Source sync', detail: '5 sources finished, 2 are still in progress.', status: 'warning' },
+      { label: 'Embedding queue', detail: 'Processing incremental updates now.', status: 'warning' },
+    ],
+  },
+  {
+    id: 'kb-ops',
+    name: 'Operations KB',
+    status: 'failed',
+    documentCount: 42,
+    updatedAt: '2026-04-21T22:26:00Z',
+    description: 'Incident response notes, maintenance windows, and service ownership.',
+    sourceCount: 5,
+    route: '/knowledge-bases/kb-ops',
+    owner: 'Mina',
+    sourceLabel: 'Internal runbooks',
+    ingestLabel: 'Failed',
+    ingestProgress: 22,
+    lastSyncedAt: '2026-04-21T22:26:00Z',
+    searchMatches: [
+      {
+        id: 'match-1',
+        title: 'Incident severity ladder',
+        score: '0.79',
+        excerpt: 'Severity escalations should be acknowledged within ten minutes.',
+      },
+      {
+        id: 'match-2',
+        title: 'Rollback checklist',
+        score: '0.74',
+        excerpt: 'Before rollback, verify the backup snapshot and the change window.',
+      },
+    ],
+    documents: [
+      {
+        title: 'Incident severity ladder',
+        status: 'ready',
+        updatedAt: '2026-04-21T20:12:00Z',
+        summary: 'Defines the operational escalation levels for platform incidents.',
+      },
+      {
+        title: 'Rollback checklist',
+        status: 'failed',
+        updatedAt: '2026-04-21T22:26:00Z',
+        summary: 'Ingest stopped while processing an archived runbook format.',
+      },
+    ],
+    events: [
+      { label: 'Source validation', detail: 'Archived HTML source failed schema checks.', status: 'danger' },
+      { label: 'Retry queue', detail: 'Manual retry needed before indexing can resume.', status: 'danger' },
+    ],
+  },
+]
+
+export function findKnowledgeBase(kbId: string) {
+  return KNOWLEDGE_BASES.find((kb) => kb.id === kbId)
+}
+
+export interface OrganizationRecord {
+  id: string
+  name: string
+  plan: string
+  members: number
+  projects: number
+  status: string
+  region: string
+  updatedAt: string
+}
+
+export const ORGANIZATIONS: OrganizationRecord[] = [
+  {
+    id: 'org-acme',
+    name: 'Acme Corp',
+    plan: 'Enterprise',
+    members: 42,
+    projects: 6,
+    status: 'ready',
+    region: 'US-East',
+    updatedAt: '2026-04-23T08:30:00Z',
+  },
+  {
+    id: 'org-nova',
+    name: 'Nova Labs',
+    plan: 'Growth',
+    members: 18,
+    projects: 3,
+    status: 'ready',
+    region: 'EU-West',
+    updatedAt: '2026-04-22T19:10:00Z',
+  },
+  {
+    id: 'org-luma',
+    name: 'Luma Health',
+    plan: 'Trial',
+    members: 8,
+    projects: 2,
+    status: 'syncing',
+    region: 'AP-Southeast',
+    updatedAt: '2026-04-21T16:42:00Z',
+  },
+]
+
+export interface ProjectRecord {
+  id: string
+  name: string
+  organization: string
+  environment: string
+  status: string
+  region: string
+  updatedAt: string
+  owner: string
+}
+
+export const PROJECTS: ProjectRecord[] = [
+  {
+    id: 'proj-core',
+    name: 'Core Workbench',
+    organization: 'Acme Corp',
+    environment: 'Production',
+    status: 'ready',
+    region: 'US-East',
+    updatedAt: '2026-04-23T08:52:00Z',
+    owner: 'Ayla',
+  },
+  {
+    id: 'proj-staging',
+    name: 'Staging Review',
+    organization: 'Acme Corp',
+    environment: 'Staging',
+    status: 'syncing',
+    region: 'US-East',
+    updatedAt: '2026-04-23T08:05:00Z',
+    owner: 'Mina',
+  },
+  {
+    id: 'proj-labs',
+    name: 'Experimental Agents',
+    organization: 'Nova Labs',
+    environment: 'Development',
+    status: 'draft',
+    region: 'EU-West',
+    updatedAt: '2026-04-22T21:15:00Z',
+    owner: 'Iris',
+  },
+]
 
 export function filterAndSortAgents(
   agents: AgentRecord[],

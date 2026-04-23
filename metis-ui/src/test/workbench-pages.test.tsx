@@ -80,3 +80,53 @@ describe('agent editor page', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Overview', level: 2 })).toBeInTheDocument())
   })
 })
+
+describe('tools pages', () => {
+  it('renders the tools list', () => {
+    renderAt('/tools')
+
+    expect(screen.getByRole('heading', { name: 'Canvas-backed workflows', level: 3 })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Inbox Router' })).toBeInTheDocument()
+  })
+
+  it('opens the node inspector from the canvas', () => {
+    renderAt('/tools/tool-inbox')
+
+    expect(screen.getByRole('heading', { name: 'Inbox Router', level: 3 })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Capture input/i }))
+    expect(screen.getByRole('heading', { name: 'Capture input', level: 3 })).toBeInTheDocument()
+  })
+})
+
+describe('knowledge base pages', () => {
+  it('renders the index semantic search surface', () => {
+    renderAt('/knowledge-bases')
+
+    expect(screen.getByRole('heading', { name: 'Indexed knowledge bases', level: 3 })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Ask the indexed corpus', level: 3 })).toBeInTheDocument()
+  })
+
+  it('renders the detail semantic search surface', () => {
+    renderAt('/knowledge-bases/kb-support')
+
+    expect(screen.getByRole('heading', { name: 'Support KB', level: 2 })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Find related content', level: 3 })).toBeInTheDocument()
+  })
+})
+
+describe('settings pages', () => {
+  it('renders the settings baseline content', () => {
+    renderAt('/settings')
+    expect(screen.getByRole('heading', { name: 'Presentation and routing', level: 3 })).toBeInTheDocument()
+  })
+
+  it('renders the organizations baseline content', () => {
+    renderAt('/organizations')
+    expect(screen.getByRole('heading', { name: 'Organization records', level: 3 })).toBeInTheDocument()
+  })
+
+  it('renders the projects baseline content', () => {
+    renderAt('/projects')
+    expect(screen.getByRole('heading', { name: 'Project records', level: 3 })).toBeInTheDocument()
+  })
+})

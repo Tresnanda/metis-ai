@@ -1,14 +1,11 @@
+@import './styles/tokens.css';
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-@import './styles/tokens.css';
-
-@import "tw-animate-css";
-
-@import "shadcn/tailwind.css";
-
-@import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -793,6 +790,406 @@ svg {
   gap: 18px;
 }
 
+.tool-editor-layout .editor-layout {
+  grid-template-columns: minmax(0, 1.8fr) minmax(332px, 0.82fr);
+}
+
+.tool-editor-stack {
+  display: grid;
+  gap: 18px;
+}
+
+.tool-canvas-toolbar {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 24px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(240, 242, 245, 0.78)),
+    var(--surface-base);
+}
+
+.tool-canvas-toolbar__eyebrow,
+.tool-canvas__eyebrow,
+.tool-inspector__eyebrow,
+.kb-search-panel__eyebrow {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.tool-canvas-toolbar__title,
+.tool-canvas__title,
+.tool-inspector__title,
+.kb-search-panel__title {
+  margin: 6px 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.tool-canvas-toolbar__copy,
+.tool-canvas-toolbar__meta {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.tool-canvas-toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tool-canvas {
+  padding: 0;
+  border-radius: 28px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at top left, rgba(123, 130, 196, 0.08), transparent 30%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 248, 247, 0.92));
+}
+
+.tool-canvas__surface {
+  position: relative;
+  padding: 24px;
+}
+
+.tool-canvas__head,
+.tool-inspector__head,
+.kb-search-panel__head,
+.tool-editor-console__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.tool-canvas__rail {
+  position: absolute;
+  top: 92px;
+  bottom: 24px;
+  left: 63px;
+  width: 2px;
+  background: linear-gradient(180deg, rgba(123, 130, 196, 0.35), rgba(168, 196, 220, 0.12));
+}
+
+.tool-canvas__nodes {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.tool-node {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.84);
+  box-shadow: var(--shadow-raised);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.tool-node:hover,
+.tool-node:focus-visible {
+  outline: none;
+  transform: translateY(-1px);
+  border-color: rgba(123, 130, 196, 0.28);
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.tool-node--selected {
+  border-color: rgba(123, 130, 196, 0.42);
+  background: rgba(248, 249, 255, 0.96);
+  box-shadow: 0 14px 30px rgba(123, 130, 196, 0.14);
+}
+
+.tool-node__index {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: rgba(168, 196, 220, 0.24);
+  color: #314962;
+  font-size: 0.88rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tool-node__body {
+  display: grid;
+  gap: 8px;
+}
+
+.tool-node__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tool-node__kind {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.tool-node__title {
+  margin: 6px 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.tool-node__copy {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.tool-node__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tool-inspector {
+  display: grid;
+  gap: 14px;
+}
+
+.tool-inspector__title {
+  font-size: 1.05rem;
+}
+
+.tool-inspector__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tool-inspector__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tool-inspector__state {
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.tool-inspector__schema-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tool-inspector__section-title {
+  margin: 6px 0 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.tool-inspector__mode-toggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tool-inspector__schema-list,
+.tool-inspector__section {
+  display: grid;
+  gap: 12px;
+}
+
+.tool-schema-field {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(47, 55, 71, 0.04);
+}
+
+.tool-schema-field__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px;
+  gap: 12px;
+}
+
+.tool-schema-field__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tool-schema-field__checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.tool-inspector__log-list {
+  display: grid;
+  gap: 10px;
+}
+
+.tool-inspector__log {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--border-subtle);
+}
+
+.tool-inspector__output {
+  margin: 0;
+  padding: 14px;
+  min-height: 120px;
+  border-radius: 18px;
+  background: rgba(47, 55, 71, 0.05);
+  white-space: pre-wrap;
+  overflow: auto;
+}
+
+.tool-editor-console {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 24px;
+}
+
+.tool-editor-console__title {
+  margin: 6px 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.tool-editor-console__output {
+  margin: 0;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(47, 55, 71, 0.05);
+  white-space: pre-wrap;
+  overflow: auto;
+}
+
+.kb-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.95fr);
+  gap: 18px;
+}
+
+.kb-workspace__panel {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 24px;
+}
+
+.kb-search-panel__title {
+  font-size: 1rem;
+}
+
+.kb-search-panel__results {
+  display: grid;
+  gap: 12px;
+}
+
+.kb-search-result {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.74);
+  border: 1px solid var(--border-subtle);
+}
+
+.kb-search-result__head,
+.kb-search-result__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kb-search-result__title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.kb-search-result__copy,
+.kb-search-result__meta {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.kb-detail__metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.settings-card {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 24px;
+}
+
+.settings-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.settings-nav-list {
+  display: grid;
+  gap: 12px;
+}
+
+.settings-nav-list__item {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--border-subtle);
+}
+
+.settings-nav-list__item span {
+  font-weight: 700;
+}
+
+.settings-nav-list__item p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
 .editor-layout__main,
 .editor-layout__sidebar,
 .inspector-layout__main,
@@ -1083,6 +1480,10 @@ svg {
   .overview-dashboard,
   .editor-layout,
   .inspector-layout,
+  .tool-editor-layout .editor-layout,
+  .kb-workspace,
+  .kb-detail__metrics,
+  .settings-grid,
   .usage-grid {
     grid-template-columns: 1fr;
   }
@@ -1112,12 +1513,26 @@ svg {
   .overview-card,
   .table-card,
   .detail-panel,
+  .tool-canvas-toolbar,
+  .tool-canvas__surface,
+  .tool-editor-console,
+  .tool-inspector,
   .editor-layout__main,
   .editor-layout__sidebar,
   .inspector-layout__main,
-  .inspector-layout__panel {
+  .inspector-layout__panel,
+  .kb-workspace__panel,
+  .settings-card {
     padding: 16px;
     border-radius: 20px;
+  }
+
+  .tool-canvas__rail {
+    display: none;
+  }
+
+  .tool-schema-field__row {
+    grid-template-columns: 1fr;
   }
 }
 
