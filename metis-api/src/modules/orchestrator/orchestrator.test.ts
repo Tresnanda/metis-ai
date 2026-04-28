@@ -17,7 +17,7 @@ vi.mock('../memory/memory.service.js', () => ({
 }))
 vi.mock('../secrets/secrets.service.js', () => ({
   SecretsService: vi.fn().mockImplementation(() => ({
-    getSecrets: vi.fn().mockResolvedValue({}),
+    getSecrets: vi.fn().mockResolvedValue({ OPENROUTER_API_KEY: 'sk-or-test' }),
   })),
 }))
 vi.mock('../tool-runner/tool-runner.js', () => ({
@@ -112,7 +112,7 @@ describe('Orchestrator', () => {
     // Restore SecretsService mock implementation after reset
     const { SecretsService } = await import('../secrets/secrets.service.js')
     vi.mocked(SecretsService).mockImplementation(() => ({
-      getSecrets: vi.fn().mockResolvedValue({}),
+      getSecrets: vi.fn().mockResolvedValue({ OPENROUTER_API_KEY: 'sk-or-test' }),
     }) as any)
 
     // Restore ToolRunner mock implementation after reset
@@ -319,7 +319,8 @@ describe('Orchestrator', () => {
       expect.any(String),
       expect.any(Number),
       [],
-      ''
+      'sk-or-test',
+      { base_url: undefined }
     )
   })
 

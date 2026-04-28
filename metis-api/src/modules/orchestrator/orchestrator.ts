@@ -21,6 +21,41 @@ export class Orchestrator {
   private secrets = new SecretsService()
   private toolRunner = new ToolRunner()
 
+  private async resolveLlmConfig(params: {
+    db: ReturnType<typeof getDb>
+    projectId: string
+    providerId?: string | null
+    secrets: Record<string, string>
+  }): Promise<{ apiKey: string; baseUrl?: string }> {
+    if (params.providerId) {
+      const { data: provider, error } = await params.db
+        .from('llm_providers')
+        .select('id, name, api_key_secret_name, base_url')
+        .eq('id', params.providerId)
+        .eq('project_id', params.projectId)
+        .single()
+      if (error || !provider) {
+        throw new Error(`Configured LLM provider not found: ${params.providerId}`)
+      }
+
+      const apiKey = params.secrets[provider.api_key_secret_name] ?? ''
+      if (!apiKey) {
+        throw new Error(`Missing project secret "${provider.api_key_secret_name}" for LLM provider "${provider.name}"`)
+      }
+
+      return {
+        apiKey,
+        baseUrl: provider.base_url ?? undefined,
+      }
+    }
+
+    const apiKey = params.secrets.OPENROUTER_API_KEY ?? ''
+    if (!apiKey) {
+      throw new Error('No LLM API key provided. Set OPENROUTER_API_KEY or configure an LLM provider.')
+    }
+    return { apiKey }
+  }
+
   async run(params: {
     agentId: string
     projectId: string
@@ -44,7 +79,12 @@ export class Orchestrator {
 
     // 3. Get project secrets (needed for compaction and LLM calls)
     const projectSecrets = await this.secrets.getSecrets(params.projectId)
-    const openrouterKey = projectSecrets.OPENROUTER_API_KEY ?? ''
+    const llmConfig = await this.resolveLlmConfig({
+      db,
+      projectId: params.projectId,
+      providerId: agent.provider_id,
+      secrets: projectSecrets,
+    })
 
     // 3b. Inject params into system prompt
     const ctx: StepContext = { steps: {}, secrets: {}, params: params.params }
@@ -59,7 +99,7 @@ export class Orchestrator {
     }
 
     // 4. Tier 2: compact if needed
-    await this.memory.compactIfNeeded(params.conversationId, agent.memory_config, params.agentId, params.projectId, openrouterKey)
+    await this.memory.compactIfNeeded(params.conversationId, agent.memory_config, params.agentId, params.projectId, llmConfig.apiKey)
 
     // 5. Get Tier 1 memory
     const recentMessages = await this.memory.getEpochMessages(params.conversationId)
@@ -80,7 +120,7 @@ export class Orchestrator {
         params.conversationId,
         params.projectId,
         extraKbIds,
-        openrouterKey
+        llmConfig.apiKey
       )
     } catch {
       // KB search failure is non-fatal — agent continues without Tier 3
@@ -185,7 +225,9 @@ export class Orchestrator {
       iterations++
 
       const llmStart = Date.now()
-      const llmResult = await runLLMWithTools(messages, agent.model, agent.temperature, toolDefs, openrouterKey)
+      const llmResult = await runLLMWithTools(messages, agent.model, agent.temperature, toolDefs, llmConfig.apiKey, {
+        base_url: llmConfig.baseUrl,
+      })
 
       const extracted = extractUsage(llmResult.raw, llmResult.model ?? agent.model)
       const costUsd = computeCostUsd(extracted)

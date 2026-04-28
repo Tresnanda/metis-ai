@@ -1,14 +1,9 @@
 services:
   metis-ui:
-    build:
-      context: ./metis-ui
-      args:
-        VITE_METIS_API_URL: ${VITE_METIS_API_URL:-http://localhost:3010}
-        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
-        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+    build: ./metis-ui
     container_name: the-metis-ui
     ports:
-      - "5173:80"
+      - "4173:80"
     depends_on:
       - metis-api
     restart: unless-stopped

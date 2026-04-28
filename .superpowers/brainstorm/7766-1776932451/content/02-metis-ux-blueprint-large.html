@@ -1,0 +1,138 @@
+<h2>Metis Ultimate UI: Large-Format Page Layouts</h2>
+<p class="subtitle">Revised to full-size page blocks. Includes dedicated Agent Editor and n8n-style Tool Editor.</p>
+
+<div class="section">
+  <h3>Global Shell</h3>
+  <div class="mockup">
+    <div class="mockup-header">Persistent Left Rail + Context Top Bar</div>
+    <div class="mockup-body">
+      <div style="display:flex; gap:12px;">
+        <div class="mock-sidebar">Metis<br><br>Overview<br>Agents<br>Tools<br>Knowledge Bases<br>Runs<br>Conversations<br><br>Settings<br>Organizations<br>Projects</div>
+        <div class="mock-content">
+          Top Bar: title, breadcrumbs-lite, status, quick actions, command palette (Cmd/Ctrl+K)
+          <div style="margin-top:12px;" class="placeholder">Main page canvas area</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Overview (Builder Launchpad)</h3>
+  <div class="mockup">
+    <div class="mockup-header">/overview</div>
+    <div class="mockup-body">
+      <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap:12px;">
+        <div class="mock-content">Continue Building: recent agents/tools drafts with "Resume" CTAs</div>
+        <div class="mock-sidebar">Operational Snapshot: queued runs, failures, active conversations</div>
+      </div>
+      <div style="margin-top:12px;" class="mock-content">Quick Create strip: New Agent, New Tool, Ingest KB</div>
+      <div style="margin-top:12px;" class="placeholder">Recent activity feed with deep links</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Agents Index</h3>
+  <div class="mockup">
+    <div class="mockup-header">/agents</div>
+    <div class="mockup-body">
+      <div class="mock-nav">Search | Filters | Sort | Density Toggle | New Agent</div>
+      <div style="margin-top:12px;" class="mock-content">Large comfortable table/grid with publish state and updated time</div>
+      <div style="margin-top:12px;" class="placeholder">Bulk actions + quick row actions</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Agent Editor (Dedicated Full Page)</h3>
+  <div class="mockup">
+    <div class="mockup-header">/agents/:agentId</div>
+    <div class="mockup-body">
+      <div class="mock-nav">Header: Agent Name | Draft/Published | Save | Publish | Run Test</div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:10px; margin-top:12px;">
+        <div class="placeholder">Configuration</div>
+        <div class="placeholder">Tools</div>
+        <div class="placeholder">Test Chat</div>
+        <div class="placeholder">Usage</div>
+      </div>
+      <div style="margin-top:12px; display:flex; gap:12px;">
+        <div class="mock-content">Main editor panel for selected tab</div>
+        <div class="mock-sidebar">Contextual inspector/help panel</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Tools Index</h3>
+  <div class="mockup">
+    <div class="mockup-header">/tools</div>
+    <div class="mockup-body">
+      <div class="mock-nav">Search | Type Filters | Last Run Status | New Tool</div>
+      <div style="margin-top:12px;" class="mock-content">Tools table/cards with pipeline preview and quick run button</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Tool Editor (n8n-style Canvas)</h3>
+  <div class="mockup">
+    <div class="mockup-header">/tools/:toolId</div>
+    <div class="mockup-body">
+      <div class="mock-nav">Header: Tool Name | Save | Run Tool | Test Input | Add Node</div>
+      <div style="display:flex; gap:12px; margin-top:12px;">
+        <div class="mock-content">Large node canvas (DAG), edge paths, zoom/pan controls, mini-map</div>
+        <div class="mock-sidebar">Right Inspector: Node config / Tool config</div>
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:12px;">
+        <div class="placeholder">Execution Logs</div>
+        <div class="placeholder">Output / Step Preview</div>
+      </div>
+      <div style="margin-top:12px;" class="placeholder">Per-node actions: Run node only, Run from node to end</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Knowledge Bases</h3>
+  <div class="mockup">
+    <div class="mockup-header">/knowledge-bases + /knowledge-bases/:kbId</div>
+    <div class="mockup-body">
+      <div style="display:flex; gap:12px;">
+        <div class="mock-content">KB list + document inventory</div>
+        <div class="mock-sidebar">Ingest panel: file/url/text with status + retry</div>
+      </div>
+      <div style="margin-top:12px;" class="placeholder">Semantic search test workspace</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Runs</h3>
+  <div class="mockup">
+    <div class="mockup-header">/runs + /runs/:runId</div>
+    <div class="mockup-body">
+      <div class="mock-nav">Status | Agent | Time Range | Search Run ID</div>
+      <div style="display:flex; gap:12px; margin-top:12px;">
+        <div class="mock-content">Global runs list</div>
+        <div class="mock-sidebar">Inspector route entry</div>
+      </div>
+      <div style="margin-top:12px;" class="placeholder">Run detail timeline + payload + retry/cancel controls</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Conversations</h3>
+  <div class="mockup">
+    <div class="mockup-header">/conversations + /conversations/:conversationId</div>
+    <div class="mockup-body">
+      <div style="display:flex; gap:12px;">
+        <div class="mock-sidebar">Conversation list with filters</div>
+        <div class="mock-content">Thread detail view + composer + metadata</div>
+      </div>
+      <div style="margin-top:12px;" class="placeholder">Linked run-trace jump points</div>
+    </div>
+  </div>
+</div>

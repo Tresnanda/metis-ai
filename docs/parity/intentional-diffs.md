@@ -24,4 +24,4 @@ Raw audit captured in [`parity-audit.txt`](./parity-audit.txt).
 ## Regression Check
 
 - No backend regression was observed in the verification gates for this task slice.
-- The remaining blockers are environmental: missing `metis-api/.env`, missing `metis-ui` in the compose stack, and sandbox port-binding restrictions during direct startup.
+- The remaining blockers are environmental: missing `metis-api/.env` and sandbox port-binding restrictions during direct startup.

@@ -1,82 +1,84 @@
-import {
-  Navigate,
-  RouterProvider,
-  createBrowserRouter,
-  createMemoryRouter,
-  type RouteObject,
-} from 'react-router-dom'
-import { AppShell } from './layout/AppShell'
-import { OverviewPage } from '../pages/OverviewPage'
-import { AgentsPage } from '../pages/agents/AgentsPage'
-import { AgentEditorPage } from '../pages/agents/AgentEditorPage'
-import { ToolsPage } from '../pages/tools/ToolsPage'
-import { ToolEditorPage } from '../pages/tools/ToolEditorPage'
-import { KnowledgeBasesPage } from '../pages/kb/KnowledgeBasesPage'
-import { KnowledgeBaseDetailPage } from '../pages/kb/KnowledgeBaseDetailPage'
-import { RunsPage } from '../pages/runs/RunsPage'
-import { RunDetailPage } from '../pages/runs/RunDetailPage'
-import { ConversationsPage } from '../pages/conversations/ConversationsPage'
-import { ConversationDetailPage } from '../pages/conversations/ConversationDetailPage'
-import { SettingsPage } from '../pages/settings/SettingsPage'
-import { OrganizationsPage } from '../pages/settings/OrganizationsPage'
-import { ProjectsPage } from '../pages/settings/ProjectsPage'
+import { createBrowserRouter, Navigate } from "react-router-dom"
 
-export const appRoutes: RouteObject[] = [
+import { AuthPage, ProtectedAppShell } from "@/app/auth-gate"
+import { AgentEditorPage } from "@/pages/agent-editor-page"
+import { AgentsPage } from "@/pages/agents-page"
+import { ConversationDetailPage } from "@/pages/conversation-detail-page"
+import { ConversationsPage } from "@/pages/conversations-page"
+import { KnowledgeBaseDetailPage } from "@/pages/knowledge-base-detail-page"
+import { KnowledgeBasesPage } from "@/pages/knowledge-bases-page"
+import { LandingPage } from "@/pages/landing-page"
+import { OverviewPage } from "@/pages/overview-page"
+import { PlaceholderPage } from "@/pages/placeholder-page"
+import { ProjectsPage } from "@/pages/projects-page"
+import { RunDetailPage } from "@/pages/run-detail-page"
+import { RunsPage } from "@/pages/runs-page"
+import { SettingsPage } from "@/pages/settings-page"
+import { ToolEditorPage } from "@/pages/tool-editor-page"
+import { ToolsPage } from "@/pages/tools-page"
+import { OrganizationsPage } from "@/pages/organizations-page"
+
+export const router = createBrowserRouter([
   {
-    path: '/',
-    element: <AppShell />,
+    path: "/",
+    element: <LandingPage />,
+  },
+  {
+    path: "/auth",
+    element: <AuthPage />,
+  },
+  {
+    element: <ProtectedAppShell />,
     children: [
-      { index: true, element: <Navigate replace to="/overview" /> },
-      { path: 'overview', element: <OverviewPage /> },
+      { path: "/overview", element: <OverviewPage /> },
       {
-        path: 'agents',
+        path: "/agents",
         children: [
           { index: true, element: <AgentsPage /> },
-          { path: ':agentId', element: <AgentEditorPage /> },
+          { path: ":agentId", element: <AgentEditorPage /> },
         ],
       },
       {
-        path: 'tools',
+        path: "/tools",
         children: [
           { index: true, element: <ToolsPage /> },
-          { path: ':toolId', element: <ToolEditorPage /> },
+          { path: ":toolId", element: <ToolEditorPage /> },
         ],
       },
       {
-        path: 'knowledge-bases',
+        path: "/knowledge-bases",
         children: [
           { index: true, element: <KnowledgeBasesPage /> },
-          { path: ':kbId', element: <KnowledgeBaseDetailPage /> },
+          { path: ":kbId", element: <KnowledgeBaseDetailPage /> },
         ],
       },
       {
-        path: 'runs',
+        path: "/runs",
         children: [
           { index: true, element: <RunsPage /> },
-          { path: ':runId', element: <RunDetailPage /> },
+          { path: ":runId", element: <RunDetailPage /> },
         ],
       },
       {
-        path: 'conversations',
+        path: "/conversations",
         children: [
           { index: true, element: <ConversationsPage /> },
-          { path: ':conversationId', element: <ConversationDetailPage /> },
+          { path: ":conversationId", element: <ConversationDetailPage /> },
         ],
       },
-      { path: 'settings', element: <SettingsPage /> },
-      { path: 'organizations', element: <OrganizationsPage /> },
-      { path: 'projects', element: <ProjectsPage /> },
-      { path: '*', element: <Navigate replace to="/overview" /> },
+      { path: "/project-settings", element: <ProjectsPage /> },
+      { path: "/settings", element: <Navigate to="/project-settings" replace /> },
+      { path: "/organizations", element: <OrganizationsPage /> },
+      { path: "/projects", element: <SettingsPage /> },
+      {
+        path: "*",
+        element: (
+          <PlaceholderPage
+            title="Page not found"
+            description="This route does not exist in the current workspace."
+          />
+        ),
+      },
     ],
   },
-]
-
-export const appRouter = createBrowserRouter(appRoutes)
-
-export function createAppRouter(initialEntries = ['/overview']) {
-  return createMemoryRouter(appRoutes, { initialEntries })
-}
-
-export function AppRouter() {
-  return <RouterProvider router={appRouter} />
-}
+])

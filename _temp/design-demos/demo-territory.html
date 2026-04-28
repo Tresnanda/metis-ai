@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metis — Territory Studio Direction</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Rajdhani", "SF Mono", monospace;
+    background: #070708;
+    color: #e2ddd4;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* Scanlines overlay */
+  .scanlines {
+    position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px
+    );
+    opacity: 0.25;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 280px;
+    background: linear-gradient(180deg, rgba(255,160,60,0.03) 0%, transparent 60%);
+    border-right: 1px solid rgba(255,160,60,0.08);
+    padding: 36px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    position: relative;
+  }
+  .sidebar::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,160,60,0.4), transparent);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 15px; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase;
+    color: #ffa03c;
+    text-shadow: 0 0 20px rgba(255,160,60,0.3);
+  }
+  .brand-dot {
+    width: 10px; height: 10px; background: #ffa03c; border-radius: 2px;
+    box-shadow: 0 0 12px rgba(255,160,60,0.5);
+    animation: blink 3s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .nav-section { display: flex; flex-direction: column; gap: 3px; }
+  .nav-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase;
+    color: rgba(255,160,60,0.3); margin-bottom: 12px; padding-left: 12px;
+  }
+  .nav-item {
+    padding: 10px 12px; border-radius: 4px; font-size: 13px; font-weight: 500;
+    color: rgba(226,221,212,0.35); cursor: pointer; display: flex; align-items: center; gap: 12px;
+    transition: all 0.2s; letter-spacing: 0.04em;
+    border-left: 2px solid transparent;
+  }
+  .nav-item:hover { color: rgba(226,221,212,0.7); background: rgba(255,160,60,0.04); }
+  .nav-item.active {
+    background: rgba(255,160,60,0.06); color: #ffa03c;
+    border-left-color: rgba(255,160,60,0.5);
+    box-shadow: inset 0 0 20px rgba(255,160,60,0.03);
+  }
+  .nav-icon { width: 16px; height: 16px; opacity: 0.4; }
+  .nav-item.active .nav-icon { opacity: 1; }
+
+  /* Main */
+  .main { flex: 1; overflow-y: auto; padding: 36px 44px; position: relative; }
+  .page-header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    margin-bottom: 32px; padding-bottom: 20px;
+    border-bottom: 1px solid rgba(255,160,60,0.08);
+  }
+  .page-title {
+    font-size: 32px; font-weight: 700; letter-spacing: 0.05em; line-height: 1.1;
+    color: #fff; text-transform: uppercase;
+    text-shadow: 0 0 30px rgba(255,160,60,0.15);
+  }
+  .page-sub {
+    font-size: 12px; color: rgba(226,221,212,0.3); margin-top: 10px; font-weight: 400;
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .badge {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase;
+    padding: 8px 16px; border: 1px solid rgba(255,160,60,0.2); border-radius: 2px;
+    color: #ffa03c; background: rgba(255,160,60,0.04);
+    box-shadow: 0 0 20px rgba(255,160,60,0.06);
+    font-family: "Share Tech Mono", monospace;
+  }
+
+  /* Metrics — HUD panels */
+  .metrics-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+    margin-bottom: 32px;
+  }
+  .metric-card {
+    background: rgba(255,160,60,0.02);
+    border: 1px solid rgba(255,160,60,0.08);
+    border-radius: 4px; padding: 20px;
+    position: relative;
+    box-shadow: inset 0 0 30px rgba(255,160,60,0.02);
+  }
+  .metric-card::before {
+    content: ''; position: absolute; top: -1px; left: 8px; right: 8px; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,160,60,0.3), transparent);
+  }
+  .metric-card::after {
+    content: ''; position: absolute; top: 6px; right: 6px; width: 4px; height: 4px;
+    border-top: 1px solid rgba(255,160,60,0.3); border-right: 1px solid rgba(255,160,60,0.3);
+  }
+  .metric-label {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase;
+    color: rgba(255,160,60,0.4); margin-bottom: 12px;
+    font-family: "Share Tech Mono", monospace;
+  }
+  .metric-value {
+    font-size: 28px; font-weight: 700; letter-spacing: 0.02em; line-height: 1;
+    margin-bottom: 8px; color: #fff;
+    font-family: "Share Tech Mono", monospace;
+  }
+  .metric-value.accent { color: #ffa03c; text-shadow: 0 0 20px rgba(255,160,60,0.2); }
+  .metric-note { font-size: 11px; color: rgba(226,221,212,0.3); line-height: 1.5; letter-spacing: 0.02em; }
+  .metric-bar {
+    margin-top: 14px; height: 2px; background: rgba(255,160,60,0.06); border-radius: 0; overflow: hidden;
+  }
+  .metric-bar-fill { height: 100%; background: linear-gradient(90deg, #ffa03c, #ffcc80); }
+
+  /* Section */
+  .section { margin-bottom: 32px; }
+  .section-header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .section-title {
+    font-size: 16px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: rgba(226,221,212,0.7);
+  }
+  .section-meta {
+    font-size: 11px; color: rgba(255,160,60,0.4);
+    font-family: "Share Tech Mono", monospace; letter-spacing: 0.05em;
+  }
+
+  /* Activity */
+  .activity-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  }
+  .activity-card {
+    background: rgba(255,160,60,0.02);
+    border: 1px solid rgba(255,160,60,0.06); border-radius: 4px; padding: 16px;
+    position: relative;
+  }
+  .activity-card::after {
+    content: ''; position: absolute; bottom: 6px; left: 6px; width: 4px; height: 4px;
+    border-bottom: 1px solid rgba(255,160,60,0.2); border-left: 1px solid rgba(255,160,60,0.2);
+  }
+  .activity-label {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase;
+    color: rgba(255,160,60,0.35); margin-bottom: 8px;
+    font-family: "Share Tech Mono", monospace;
+  }
+  .activity-value {
+    font-size: 20px; font-weight: 700; color: #fff;
+    font-family: "Share Tech Mono", monospace;
+  }
+
+  /* Quick actions */
+  .actions-list { display: flex; flex-direction: column; gap: 8px; }
+  .action-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px;
+    background: rgba(255,160,60,0.02); border: 1px solid rgba(255,160,60,0.06); border-radius: 4px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .action-row:hover { background: rgba(255,160,60,0.04); border-color: rgba(255,160,60,0.12); }
+  .action-left { display: flex; align-items: center; gap: 12px; }
+  .action-icon {
+    width: 28px; height: 28px; border-radius: 2px;
+    background: rgba(255,160,60,0.08); border: 1px solid rgba(255,160,60,0.12);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 12px rgba(255,160,60,0.06);
+  }
+  .action-icon svg { width: 12px; height: 12px; stroke: #ffa03c; }
+  .action-label { font-size: 12px; font-weight: 600; color: rgba(226,221,212,0.7); letter-spacing: 0.04em; text-transform: uppercase; }
+  .action-arrow { color: rgba(255,160,60,0.3); font-size: 14px; font-family: "Share Tech Mono", monospace; }
+
+  /* Runs table */
+  .runs-table { width: 100%; border-collapse: collapse; }
+  .runs-table th {
+    text-align: left; font-size: 9px; font-weight: 700;
+    letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255,160,60,0.35);
+    padding: 10px 14px; border-bottom: 1px solid rgba(255,160,60,0.1);
+    font-family: "Share Tech Mono", monospace;
+  }
+  .runs-table td {
+    padding: 12px 14px; font-size: 12px; border-bottom: 1px solid rgba(255,160,60,0.04);
+    vertical-align: middle; color: rgba(226,221,212,0.5);
+    font-family: "Share Tech Mono", monospace;
+  }
+  .runs-table tr:hover td { background: rgba(255,160,60,0.02); }
+  .status-pill {
+    display: inline-block; font-size: 9px; font-weight: 700;
+    padding: 4px 10px; border-radius: 2px; letter-spacing: 0.08em;
+    font-family: "Share Tech Mono", monospace; text-transform: uppercase;
+    border: 1px solid;
+  }
+  .status-completed { background: rgba(255,160,60,0.08); color: #ffa03c; border-color: rgba(255,160,60,0.15); }
+  .status-failed { background: rgba(255,80,80,0.05); color: #ff5050; border-color: rgba(255,80,80,0.1); }
+  .status-running { background: rgba(100,180,255,0.05); color: #64b4ff; border-color: rgba(100,180,255,0.1); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  .two-col { display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; }
+
+  /* Decorative corner brackets */
+  .corner-bracket {
+    position: absolute; width: 8px; height: 8px;
+    border-color: rgba(255,160,60,0.15); border-style: solid;
+  }
+</style>
+</head>
+<body>
+
+<div class="scanlines"></div>
+
+<aside class="sidebar">
+  <div class="brand"><div class="brand-dot"></div>Metis</div>
+  <div class="nav-section">
+    <div class="nav-label">Workspace</div>
+    <div class="nav-item active">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Overview
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 6v6m4.22-10.22l4.24-4.24M6.34 17.66l-4.24 4.24M23 12h-6m-6 0H1m20.24 4.24l-4.24-4.24M6.34 6.34L2.1 2.1"/></svg>
+      Agents
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      Tools
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      Knowledge Bases
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Runs
+    </div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">System</div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Settings
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Project overview</div>
+      <div class="page-sub">Acme Corp — Production workspace</div>
+    </div>
+    <div class="badge">12 AGENTS ONLINE</div>
+  </div>
+
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">Run success</div>
+      <div class="metric-value accent">96.2%</div>
+      <div class="metric-note">142 OF 148 RECENT RUNS</div>
+      <div class="metric-bar"><div class="metric-bar-fill" style="width:96%"></div></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Active agents</div>
+      <div class="metric-value">24</div>
+      <div class="metric-note">IN THIS PROJECT</div>
+      <div class="metric-bar"><div class="metric-bar-fill" style="width:60%"></div></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Recent runs</div>
+      <div class="metric-value">1,429</div>
+      <div class="metric-note">LAST 30 DAYS</div>
+      <div class="metric-bar"><div class="metric-bar-fill" style="width:78%"></div></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Knowledge bases</div>
+      <div class="metric-value">18</div>
+      <div class="metric-note">CONNECTED</div>
+      <div class="metric-bar"><div class="metric-bar-fill" style="width:45%"></div></div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">Recent runs</div>
+          <div class="section-meta">LIVE DATA STREAM</div>
+        </div>
+        <table class="runs-table">
+          <thead>
+            <tr><th>Run ID</th><th>Agent</th><th>Status</th><th>Duration</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>run_8f2a9c</td><td>Research Analyst</td><td><span class="status-pill status-completed">COMPLETED</span></td><td>12.4s</td></tr>
+            <tr><td>run_7e1b4d</td><td>Brand Strategist</td><td><span class="status-pill status-completed">COMPLETED</span></td><td>8.7s</td></tr>
+            <tr><td>run_6c0a3e</td><td>Competitor Scan</td><td><span class="status-pill status-failed">FAILED</span></td><td>—</td></tr>
+            <tr><td>run_5b9f2a</td><td>Support Triage</td><td><span class="status-pill status-running">RUNNING</span></td><td>4.2s</td></tr>
+            <tr><td>run_4a8e1b</td><td>Code Reviewer</td><td><span class="status-pill status-completed">COMPLETED</span></td><td>22.1s</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">Quick actions</div>
+        </div>
+        <div class="actions-list">
+          <div class="action-row">
+            <div class="action-left">
+              <div class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 6v6m4.22-10.22l4.24-4.24M6.34 17.66l-4.24 4.24M23 12h-6m-6 0H1m20.24 4.24l-4.24-4.24M6.34 6.34L2.1 2.1"/></svg></div>
+              <div class="action-label">Create Agent</div>
+            </div>
+            <div class="action-arrow">&gt;&gt;</div>
+          </div>
+          <div class="action-row">
+            <div class="action-left">
+              <div class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+              <div class="action-label">Create Tool</div>
+            </div>
+            <div class="action-arrow">&gt;&gt;</div>
+          </div>
+          <div class="action-row">
+            <div class="action-left">
+              <div class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+              <div class="action-label">Ingest Knowledge</div>
+            </div>
+            <div class="action-arrow">&gt;&gt;</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section" style="margin-top:24px">
+        <div class="section-header">
+          <div class="section-title">System telemetry</div>
+        </div>
+        <div class="activity-grid" style="grid-template-columns: 1fr 1fr;">
+          <div class="activity-card">
+            <div class="activity-label">API latency</div>
+            <div class="activity-value" style="font-size:18px; color:#ffa03c">247ms</div>
+          </div>
+          <div class="activity-card">
+            <div class="activity-label">Queue depth</div>
+            <div class="activity-value" style="font-size:18px">3</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+</body>
+</html>

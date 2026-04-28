@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metis — Full Prototype</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body, #root { height: 100%; }
+  body { font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif; background: #ffffff; color: #0a0a0a; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #e5e5e5; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #ccc; }
+
+  @keyframes nodeSpawn { 0% { opacity: 0; transform: scale(0.85) translateY(8px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+  @keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(0,102,255,0.15); } 50% { box-shadow: 0 0 0 8px rgba(0,102,255,0); } }
+  @keyframes edgeDash { to { stroke-dashoffset: -24; } }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes toastOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-10px); } }
+
+  .node-spawn { animation: nodeSpawn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  .node-running { animation: pulseGlow 1.5s ease-in-out infinite; }
+  .edge-animated { stroke-dasharray: 6 6; animation: edgeDash 0.6s linear infinite; }
+  .toast-enter { animation: toastIn 0.25s ease forwards; }
+  .toast-exit { animation: toastOut 0.2s ease forwards; }
+
+  .reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: 0.08s; }
+  .reveal-delay-2 { transition-delay: 0.16s; }
+  .reveal-delay-3 { transition-delay: 0.24s; }
+  .reveal-delay-4 { transition-delay: 0.32s; }
+  .reveal-delay-5 { transition-delay: 0.40s; }
+  .reveal-delay-6 { transition-delay: 0.48s; }
+  .reveal-scale { opacity: 0; transform: scale(0.96); transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal-scale.visible { opacity: 1; transform: scale(1); }
+  .reveal-left { opacity: 0; transform: translateX(-30px); transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal-left.visible { opacity: 1; transform: translateX(0); }
+  .reveal-right { opacity: 0; transform: translateX(30px); transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal-right.visible { opacity: 1; transform: translateX(0); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+/* ================================================================
+   TOKENS
+   ================================================================ */
+const t = {
+  bg: "#ffffff", bgSoft: "#fafafa", bgCanvas: "#f5f5f7", bgChat: "#f8f8f8",
+  ink: "#0a0a0a", inkSoft: "#666666", inkMuted: "#999999", inkFaint: "#cccccc",
+  border: "#e5e5e5", borderStrong: "#0a0a0a",
+  accent: "#0066FF", accentSoft: "rgba(0,102,255,0.06)", accentHover: "rgba(0,102,255,0.12)",
+  success: "#1b5e20", successBg: "#e8f5e9", successGlow: "rgba(27,94,32,0.12)",
+  fail: "#b71c1c", failBg: "#ffebee", failGlow: "rgba(183,28,28,0.12)",
+  run: "#0d47a1", runBg: "#e3f2fd",
+  trigger: "#7c3aed", triggerBg: "#ede9fe",
+  logic: "#d97706", logicBg: "#fef3c7",
+  radius: "6px", radiusLg: "10px", radiusXl: "16px",
+  shadow: "0 1px 3px rgba(0,0,0,0.04)", shadowHover: "0 4px 16px rgba(0,0,0,0.06)",
+  mono: "'JetBrains Mono', monospace",
+};
+
+/* ================================================================
+   ICONS
+   ================================================================ */
+const ip = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
+const IconGrid = (p) => <svg {...ip} {...p}><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>;
+const IconAgents = (p) => <svg {...ip} {...p}><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 6v6m4.22-10.22l4.24-4.24M6.34 17.66l-4.24 4.24M23 12h-6m-6 0H1m20.24 4.24l-4.24-4.24M6.34 6.34L2.1 2.1"/></svg>;
+const IconTools = (p) => <svg {...ip} {...p}><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>;
+const IconKB = (p) => <svg {...ip} {...p}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>;
+const IconChat = (p) => <svg {...ip} {...p}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>;
+const IconActivity = (p) => <svg {...ip} {...p}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>;
+const IconSettings = (p) => <svg {...ip} {...p}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>;
+const IconPlus = (p) => <svg {...ip} {...p}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>;
+const IconSearch = (p) => <svg {...ip} {...p}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>;
+const IconChevronRight = (p) => <svg {...ip} {...p}><polyline points="9 18 15 12 9 6"/></svg>;
+const IconCheck = (p) => <svg {...ip} {...p}><polyline points="20 6 9 17 4 12"/></svg>;
+const IconSparkle = (p) => <svg {...ip} {...p}><path d="M12 2l2.4 7.2h7.6l-6 4.8 2.4 7.2-6-4.8-6 4.8 2.4-7.2-6-4.8h7.6z"/></svg>;
+const IconTrash = (p) => <svg {...ip} {...p}><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>;
+const IconPlay = (p) => <svg {...ip} {...p}><polygon points="5 3 19 12 5 21 5 3"/></svg>;
+const IconArrowLeft = (p) => <svg {...ip} {...p}><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>;
+const IconFile = (p) => <svg {...ip} {...p}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>;
+const IconMore = (p) => <svg {...ip} {...p}><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>;
+const IconClock = (p) => <svg {...ip} {...p}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
+const IconUser = (p) => <svg {...ip} {...p}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>;
+const IconSend = (p) => <svg {...ip} {...p}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>;
+const IconBot = (p) => <svg {...ip} {...p}><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg>;
+const IconUpload = (p) => <svg {...ip} {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>;
+const IconGlobe = (p) => <svg {...ip} {...p}><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>;
+const IconCode = (p) => <svg {...ip} {...p}><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>;
+const IconShield = (p) => <svg {...ip} {...p}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>;
+const IconKey = (p) => <svg {...ip} {...p}><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>;
+const IconAlert = (p) => <svg {...ip} {...p}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>;
+
+/* ================================================================
+   HOOKS
+   ================================================================ */
+function useScrollReveal(threshold = 0.1) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setVisible(true); }, { threshold });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, visible };
+}
+
+function Reveal({ children, className = "reveal", delay = 0, style = {} }) {
+  const { ref, visible } = useScrollReveal();
+  return <div ref={ref} className={`${className}${visible ? " visible" : ""}${delay > 0 ? ` reveal-delay-${delay}` : ""}`} style={style}>{children}</div>;
+}
+
+function useToast() {
+  const [toasts, setToasts] = useState([]);
+  const show = useCallback((msg) => {
+    const id = Date.now();
+    setToasts(prev => [...prev, { id, msg }]);
+    setTimeout(() => {
+      setToasts(prev => prev.map(t => t.id === id ? { ...t, exiting: true } : t));
+      setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 200);
+    }, 2000);
+  }, []);
+  return { toasts, show };
+}
+
+/* ================================================================
+   SHARED COMPONENTS
+   ================================================================ */
+function Sidebar({ screen, setScreen }) {
+  const items = [
+    { id: "overview", icon: IconGrid, label: "Overview" },
+    { id: "agents", icon: IconAgents, label: "Agents" },
+    { id: "editor", icon: IconTools, label: "Editor" },
+    { id: "canvas", icon: IconKB, label: "Canvas" },
+    { id: "kb", icon: IconKB, label: "Knowledge" },
+    { id: "conversations", icon: IconChat, label: "Chat" },
+    { id: "runs", icon: IconActivity, label: "Runs" },
+    { id: "settings", icon: IconSettings, label: "Settings" },
+  ];
+  return (
+    <aside style={{ width: 64, background: t.bg, borderRight: `1px solid ${t.border}`, display: "flex", flexDirection: "column", alignItems: "center", padding: "20px 0", gap: 4, flexShrink: 0, zIndex: 100 }}>
+      <div style={{ width: 32, height: 32, borderRadius: t.radius, background: t.ink, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 24 }}>
+        <IconSparkle width={16} height={16} stroke="#fff" />
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4, overflowY: "auto", flex: 1 }}>
+        {items.map(item => {
+          const active = screen === item.id;
+          return (
+            <button key={item.id} onClick={() => setScreen(item.id)} title={item.label}
+              style={{ width: 44, height: 44, borderRadius: t.radius, display: "flex", alignItems: "center", justifyContent: "center", background: active ? t.ink : "transparent", color: active ? "#fff" : t.inkMuted, border: "none", cursor: "pointer", transition: "all 0.15s", flexShrink: 0 }}>
+              <item.icon width={20} height={20} />
+            </button>
+          );
+        })}
+      </div>
+    </aside>
+  );
+}
+
+function PageHeader({ title, subtitle, action }) {
+  return (
+    <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 28 }}>
+      <div>
+        <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.2, color: t.ink }}>{title}</h1>
+        {subtitle && <p style={{ fontSize: 14, color: t.inkMuted, marginTop: 4 }}>{subtitle}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function Button({ children, variant = "primary", onClick, icon: Icon, disabled }) {
+  const isPrimary = variant === "primary";
+  return (
+    <button onClick={onClick} disabled={disabled} style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "10px 18px", borderRadius: t.radius, fontSize: 13, fontWeight: 600, cursor: disabled ? "not-allowed" : "pointer", transition: "all 0.15s", border: isPrimary ? `1px solid ${t.accent}` : `1px solid ${t.border}`, background: isPrimary ? t.accent : t.bg, color: isPrimary ? "#fff" : t.ink, opacity: disabled ? 0.5 : 1 }}>
+      {Icon && <Icon width={14} height={14} />}
+      {children}
+    </button>
+  );
+}
+
+function Card({ children, style = {}, onClick, hover = true }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <div onClick={onClick} onMouseEnter={() => hover && setHov(true)} onMouseLeave={() => hover && setHov(false)}
+      style={{ background: t.bg, borderRadius: t.radiusXl, border: `1px solid ${t.border}`, padding: 24, transition: "all 0.2s ease", cursor: onClick ? "pointer" : "default", boxShadow: hov ? t.shadowHover : t.shadow, transform: hov ? "translateY(-2px)" : "translateY(0)", ...style }}>
+      {children}
+    </div>
+  );
+}
+
+function StatusPill({ status }) {
+  const map = {
+    completed: { bg: t.successBg, color: t.success, text: "Completed" },
+    failed: { bg: t.failBg, color: t.fail, text: "Failed" },
+    running: { bg: t.runBg, color: t.run, text: "Running" },
+    published: { bg: t.successBg, color: t.success, text: "Published" },
+    draft: { bg: "#f5f5f5", color: t.inkMuted, text: "Draft" },
+    ready: { bg: t.successBg, color: t.success, text: "Ready" },
+    indexing: { bg: t.runBg, color: t.run, text: "Indexing" },
+    online: { bg: t.successBg, color: t.success, text: "Online" },
+  };
+  const s = map[status] || map.draft;
+  return <span style={{ display: "inline-block", fontSize: 11, fontWeight: 600, padding: "4px 10px", borderRadius: t.radius, background: s.bg, color: s.color, letterSpacing: "0.02em" }}>{s.text}</span>;
+}
+
+/* ================================================================
+   SCREEN 1: OVERVIEW
+   ================================================================ */
+function OverviewScreen({ setScreen }) {
+  return (
+    <div style={{ padding: "32px 40px", maxWidth: 1200 }}>
+      <Reveal><PageHeader title="Overview" subtitle="Acme Corp — Production workspace" action={<div style={{ display: "flex", alignItems: "center", gap: 12 }}><div style={{ padding: "8px 14px", borderRadius: t.radius, border: `1px solid ${t.border}`, fontSize: 13, color: t.inkMuted, display: "flex", alignItems: "center", gap: 8 }}><IconSearch width={14} height={14} /> Search...</div><span style={{ fontSize: 13, fontWeight: 600, color: t.inkMuted }}>12 Agents</span></div>} /></Reveal>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gridAutoRows: 140, gap: 16 }}>
+        <Reveal className="reveal-scale" delay={1}>
+          <Card style={{ gridColumn: "span 2", gridRow: "span 2", background: t.ink, color: "#fff", border: "none" }} hover={false}>
+            <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-between" }}>
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", color: "rgba(255,255,255,0.4)", marginBottom: 12 }}>Run Success Rate</div>
+                <div style={{ fontSize: 52, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1 }}>96.2%</div>
+                <div style={{ fontSize: 14, color: "rgba(255,255,255,0.4)", marginTop: 8 }}>142 of 148 recent runs succeeded</div>
+              </div>
+              <svg viewBox="0 0 300 60" preserveAspectRatio="none" style={{ width: "100%", height: 50 }}>
+                <path d="M0,50 Q30,45 60,35 T120,25 T180,30 T240,15 T300,10" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="2"/>
+                <path d="M0,50 Q30,45 60,35 T120,25 T180,30 T240,15 T300,10 L300,60 L0,60 Z" fill="rgba(255,255,255,0.04)"/>
+              </svg>
+            </div>
+          </Card>
+        </Reveal>
+        <Reveal delay={2}>
+          <Card style={{ gridColumn: "span 1", gridRow: "span 2" }}>
+            <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+              <div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", color: t.inkMuted, marginBottom: 12 }}>Active Agents</div>
+              <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1 }}>24</div>
+              <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
+                {[{ name: "Research Analyst", runs: "340", rate: "98%" }, { name: "Brand Strategist", runs: "128", rate: "96%" }].map(a => (
+                  <div key={a.name} onClick={() => setScreen("editor")} style={{ padding: 12, borderRadius: t.radius, background: t.bgSoft, cursor: "pointer", transition: "background 0.15s" }} onMouseEnter={e => e.currentTarget.style.background = "#f0f0f0"} onMouseLeave={e => e.currentTarget.style.background = t.bgSoft}>
+                    <div style={{ fontSize: 13, fontWeight: 600 }}>{a.name}</div>
+                    <div style={{ fontSize: 11, color: t.inkMuted, marginTop: 2 }}>{a.runs} runs · {a.rate} success</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Card>
+        </Reveal>
+        <Reveal delay={3}>
+          <Card>
+            <div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", color: t.inkMuted, marginBottom: 12 }}>Knowledge Bases</div>
+            <div style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.03em" }}>18</div>
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 32, marginTop: "auto" }}>
+              {[60, 80, 45, 90, 70, 100].map((h, i) => <div key={i} style={{ flex: 1, height: `${h}%`, background: t.ink, borderRadius: 2, opacity: 0.15 + i * 0.08 }} />)}
+            </div>
+          </Card>
+        </Reveal>
+        <Reveal delay={4}>
+          <Card>
+            <div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", color: t.inkMuted, marginBottom: 12 }}>Total Runs</div>
+            <div style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.03em" }}>1,429</div>
+            <div style={{ fontSize: 12, color: t.inkMuted, marginTop: 4 }}>Last 30 days</div>
+            <div style={{ marginTop: 16, height: 3, background: "#f0f0f0", borderRadius: 2, overflow: "hidden" }}><div style={{ height: "100%", width: "78%", background: t.accent, borderRadius: 2, transition: "width 0.6s ease" }} /></div>
+          </Card>
+        </Reveal>
+        <Reveal className="reveal-left" delay={3}>
+          <Card style={{ gridColumn: "span 2" }}>
+            <div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", color: t.inkMuted, marginBottom: 14 }}>Recent Runs</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {[{ name: "Research Analyst", status: "completed", time: "12.4s" }, { name: "Brand Strategist", status: "completed", time: "8.7s" }, { name: "Competitor Scan", status: "failed", time: "—" }, { name: "Support Triage", status: "running", time: "4.2s" }].map((r, i) => (
+                <Reveal key={r.name} delay={i + 1}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, padding: 10, borderRadius: t.radius, background: t.bgSoft }}>
+                    <div style={{ width: 8, height: 8, borderRadius: "50%", background: r.status === "completed" ? t.success : r.status === "failed" ? t.fail : t.accent, flexShrink: 0 }} />
+                    <span style={{ flex: 1, fontSize: 13, fontWeight: 500 }}>{r.name}</span>
+                    <StatusPill status={r.status} />
+                    <span style={{ fontSize: 12, color: t.inkMuted, fontVariantNumeric: "tabular-nums", width: 40, textAlign: "right" }}>{r.time}</span>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </Card>
+        </Reveal>
+        <Reveal className="reveal-right" delay={4}>
+          <Card style={{ gridColumn: "span 2" }}>
+            <div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", color: t.inkMuted, marginBottom: 14 }}>Quick Actions</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+              {[{ label: "Create Agent", onClick: () => setScreen("editor") }, { label: "Create Tool", onClick: () => setScreen("canvas") }, { label: "Ingest Knowledge", onClick: () => setScreen("kb") }, { label: "View API Docs" }].map(a => (
+                <button key={a.label} onClick={a.onClick} style={{ padding: "10px 18px", borderRadius: 100, background: t.bgSoft, border: `1px solid ${t.border}`, fontSize: 13, fontWeight: 600, cursor: "pointer", transition: "all 0.15s", color: t.ink }}
+                  onMouseEnter={e => { e.currentTarget.style.background = t.ink; e.currentTarget.style.color = "#fff"; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = t.bgSoft; e.currentTarget.style.color = t.ink; }}>
+                  {a.label}
+                </button>
+              ))}
+            </div>
+          </Card>
+        </Reveal>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================
+   SCREEN 2: AGENTS
+   ================================================================ */
+function AgentsScreen({ setScreen }) {
+  const [filter, setFilter] = useState("all");
+  const agents = [
+    { id: 1, name: "Research Analyst", model: "Claude Sonnet 4.6", status: "published", runs: 340, success: "98%", tools: 6, updated: "2 min ago" },
+    { id: 2, name: "Brand Strategist", model: "GPT-5.4", status: "published", runs: 128, success: "96%", tools: 4, updated: "1 hr ago" },
+    { id: 3, name: "Code Reviewer", model: "Claude Opus 4.6", status: "draft", runs: 89, success: "94%", tools: 8, updated: "3 hrs ago" },
+    { id: 4, name: "Competitor Scan", model: "GPT-5.4", status: "published", runs: 56, success: "91%", tools: 3, updated: "5 hrs ago" },
+    { id: 5, name: "Support Triage", model: "Claude Haiku 4.5", status: "draft", runs: 12, success: "100%", tools: 2, updated: "1 day ago" },
+  ];
+  const filtered = filter === "all" ? agents : agents.filter(a => a.status === filter);
+  return (
+    <div style={{ padding: "32px 40px", maxWidth: 1200 }}>
+      <Reveal><PageHeader title="Agents" subtitle="Create and manage the agents that run inside this project" action={<Button variant="primary" icon={IconPlus} onClick={() => setScreen("editor")}>Create Agent</Button>} /></Reveal>
+      <Reveal delay={1}>
+        <div style={{ display: "flex", gap: 12, marginBottom: 24 }}>
+          {["all", "published", "draft"].map(f => (
+            <button key={f} onClick={() => setFilter(f)} style={{ padding: "8px 16px", borderRadius: t.radius, fontSize: 13, fontWeight: 600, cursor: "pointer", border: `1px solid ${filter === f ? t.ink : t.border}`, background: filter === f ? t.ink : t.bg, color: filter === f ? "#fff" : t.ink, textTransform: "capitalize" }}>{f}</button>
+          ))}
+        </div>
+      </Reveal>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {filtered.map((agent, i) => (
+          <Reveal key={agent.id} delay={i + 1}>
+            <Card onClick={() => setScreen("editor")} style={{ padding: 20 }}>
+              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 24 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+                    <h3 style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.01em" }}>{agent.name}</h3>
+                    <StatusPill status={agent.status} />
+                  </div>
+                  <p style={{ fontSize: 13, color: t.inkMuted, lineHeight: 1.5 }}>{agent.model} · {agent.tools} tools attached</p>
+                </div>
+                <div style={{ display: "flex", gap: 32, textAlign: "right" }}>
+                  <div><div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: t.inkMuted }}>Runs</div><div style={{ fontSize: 22, fontWeight: 700, marginTop: 4 }}>{agent.runs}</div></div>
+                  <div><div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: t.inkMuted }}>Success</div><div style={{ fontSize: 22, fontWeight: 700, marginTop: 4 }}>{agent.success}</div></div>
+                  <div><div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: t.inkMuted }}>Updated</div><div style={{ fontSize: 13, color: t.inkMuted, marginTop: 8 }}>{agent.updated}</div></div>
+                </div>
+                <IconChevronRight width={16} height={16} style={{ color: t.inkFaint, flexShrink: 0, marginTop: 8 }} />
+              </div>
+            </Card>
+          </Reveal>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================
+   SCREEN 3: AGENT EDITOR
+   ================================================================ */
+function EditorScreen({ setScreen }) {
+  const [activeTab, setActiveTab] = useState("config");
+  const tabs = [{ id: "config", label: "Configuration" }, { id: "tools", label: "Tools" }, { id: "knowledge", label: "Knowledge" }, { id: "triggers", label: "Triggers" }];
+  return (
+    <div style={{ padding: "32px 40px", maxWidth: 1200 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
+        <button onClick={() => setScreen("agents")} style={{ padding: "8px 12px", borderRadius: t.radius, border: `1px solid ${t.border}`, background: t.bg, fontSize: 13, fontWeight: 600, cursor: "pointer", color: t.ink }}>← Back</button>
+        <div>
+          <h1 style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em" }}>Research Analyst</h1>
+          <p style={{ fontSize: 13, color: t.inkMuted, marginTop: 2 }}>agent_research_analyst_v2 · Published</p>
+        </div>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
+          <Button variant="secondary">Save Draft</Button>
+          <Button variant="primary" icon={IconPlay}>Run</Button>
+        </div>
+      </div>
+      <div style={{ display: "flex", gap: 0, borderBottom: `1.5px solid ${t.ink}`, marginBottom: 28 }}>
+        {tabs.map(tab => (
+          <button key={tab.id} onClick={() => setActiveTab(tab.id)} style={{ padding: "10px 20px", fontSize: 13, fontWeight: 600, border: "none", background: "none", cursor: "pointer", color: activeTab === tab.id ? t.ink : t.inkMuted, borderBottom: activeTab === tab.id ? `2px solid ${t.accent}` : "2px solid transparent", marginBottom: -1.5 }}>{tab.label}</button>
+        ))}
+      </div>
+      {activeTab === "config" && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+          <Card style={{ gridColumn: "span 2" }} hover={false}>
+            <div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", color: t.inkMuted, marginBottom: 16 }}>Configuration</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              <div><label style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", color: t.inkMuted, letterSpacing: "0.05em", marginBottom: 6, display: "block" }}>Name</label><input defaultValue="Research Analyst" style={{ width: "100%", padding: "10px 14px", borderRadius: t.radius, border: `1px solid ${t.border}`, fontSize: 14, outline: "none" }} /></div>
+              <div><label style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", color: t.inkMuted, letterSpacing: "0.05em", marginBottom: 6, display: "block" }}>Model</label><input defaultValue="anthropic/claude-sonnet-4-6" style={{ width: "100%", padding: "10px 14px", borderRadius: t.radius, border: `1px solid ${t.border}`, fontSize: 14, outline: "none" }} /></div>
+            </div>
+            <div style={{ marginTop: 16 }}><label style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", color: t.inkMuted, letterSpacing: "0.05em", marginBottom: 6, display: "block" }}>Instructions</label><textarea defaultValue="Break down complex topics, find credible sources, and summarize insights with clear citations." style={{ width: "100%", padding: 14, borderRadius: t.radius, border: `1px solid ${t.border}`, fontSize: 14, outline: "none", minHeight: 120, resize: "vertical", lineHeight: 1.6 }} /></div>
+          </Card>
+          <Card hover={false}>
+            <div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", color: t.inkMuted, marginBottom: 16 }}>Parameters</div>
+            {[{ label: "Temperature", value: "0.2" }, { label: "Max iterations", value: "8" }, { label: "Action behaviour", value: "always-ask" }, { label: "Output mode", value: "text" }].map(p => (
+              <div key={p.label} style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: `1px solid ${t.border}` }}><span style={{ fontSize: 13, color: t.inkMuted }}>{p.label}</span><span style={{ fontSize: 13, fontWeight: 600 }}>{p.value}</span></div>
+            ))}
+          </Card>
+          <Card hover={false}>
+            <div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", color: t.inkMuted, marginBottom: 16 }}>Memory</div>
+            {[{ label: "Compaction threshold", value: "12" }, { label: "Recent window", value: "18" }, { label: "Summary model", value: "claude-haiku-4-5" }, { label: "KB retrieval", value: "Off" }].map(p => (
+              <div key={p.label} style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: `1px solid ${t.border}` }}><span style={{ fontSize: 13, color: t.inkMuted }}>{p.label}</span><span style={{ fontSize: 13, fontWeight: 600 }}>{p.value}</span></div>
+            ))}
+          </Card>
+        </div>
+      )}
+      {activeTab === "tools" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><p style={{ fontSize: 14, color: t.inkMuted }}>Tools attached to this agent</p><Button variant="primary" icon={IconPlus}>Attach Tool</Button></div>
+          {[{ name: "Web Search", desc: "Search the web for real-time information", active: true }, { name: "Data Extractor", desc: "Extract fields from documents and pages", active: true }, { name: "Report Generator", desc: "Create formatted reports from findings", active: false }].map(tool => (
+            <Card key={tool.name} hover={false} style={{ padding: 18 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div><div style={{ fontSize: 14, fontWeight: 600 }}>{tool.name}</div><div style={{ fontSize: 12, color: t.inkMuted, marginTop: 2 }}>{tool.desc}</div></div>
+                <div style={{ width: 40, height: 22, borderRadius: 11, background: tool.active ? t.accent : "#e5e5e5", position: "relative", cursor: "pointer" }}><div style={{ width: 18, height: 18, borderRadius: "50%", background: "#fff", position: "absolute", top: 2, left: tool.active ? 20 : 2, transition: "left 0.2s", boxShadow: "0 1px 3px rgba(0,0,0,0.15)" }} /></div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+      {activeTab === "knowledge" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><p style={{ fontSize: 14, color: t.inkMuted }}>Knowledge bases grounded to this agent</p><Button variant="primary" icon={IconPlus}>Attach KB</Button></div>
+          {[{ name: "Product Docs", files: "245 files", updated: "2d ago", attached: true }, { name: "Market Research", files: "128 files", updated: "5d ago", attached: true }, { name: "Internal Wiki", files: "89 files", updated: "7d ago", attached: false }].map(kb => (
+            <Card key={kb.name} hover={false} style={{ padding: 18 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div><div style={{ fontSize: 14, fontWeight: 600 }}>{kb.name}</div><div style={{ fontSize: 12, color: t.inkMuted, marginTop: 2 }}>{kb.files} · updated {kb.updated}</div></div>
+                <div style={{ width: 20, height: 20, borderRadius: "50%", border: `2px solid ${kb.attached ? t.accent : t.border}`, background: kb.attached ? t.accent : "transparent", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>{kb.attached && <IconCheck width={12} height={12} stroke="#fff" />}</div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+      {activeTab === "triggers" && (
+        <Card hover={false} style={{ padding: 40, textAlign: "center" }}>
+          <div style={{ fontSize: 15, color: t.inkMuted, marginBottom: 8 }}>No triggers configured</div>
+          <p style={{ fontSize: 13, color: t.inkFaint }}>Add webhooks or schedule triggers to run this agent automatically.</p>
+          <div style={{ marginTop: 16 }}><Button variant="primary" icon={IconPlus}>Add Trigger</Button></div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+/* ================================================================
+   SCREEN 4: CANVAS (n8n-style) — COMPACT VERSION
+   ================================================================ */
+const NODE_W = 220, NODE_H = 108, HANDLE_R = 6;
+const nodeMeta = {
+  trigger: { label: "Trigger", color: t.trigger, bg: t.triggerBg, icon: IconSparkle },
+  tool: { label: "Tool", color: t.accent, bg: t.accentSoft, icon: IconTools },
+  logic: { label: "Logic", color: t.logic, bg: t.logicBg, icon: IconCode },
+  output: { label: "Output", color: t.ink, bg: "#f5f5f5", icon: IconFile },
+};
+const palette = [
+  { type: "trigger", name: "Webhook", label: "When called via API", icon: IconSparkle },
+  { type: "trigger", name: "Schedule", label: "Run on interval", icon: IconClock },
+  { type: "tool", name: "Web Search", label: "Search the web", icon: IconGlobe },
+  { type: "tool", name: "Data Extractor", label: "Extract fields", icon: IconFile },
+  { type: "tool", name: "HTTP Request", label: "Call any API", icon: IconCode },
+  { type: "tool", name: "Code Block", label: "Run custom code", icon: IconCode },
+  { type: "logic", name: "If", label: "Conditional branch", icon: IconCode },
+  { type: "logic", name: "Merge", label: "Combine inputs", icon: IconCode },
+  { type: "output", name: "Return", label: "Return result", icon: IconCheck },
+];
+
+function bezier(x1, y1, x2, y2) { const mx = (x1 + x2) / 2; return `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`; }
+
+function CanvasScreen({ setScreen }) {
+  const [nodes, setNodes] = useState([
+    { id: "n1", type: "trigger", x: 80, y: 220, data: { name: "Webhook Trigger", label: "When called via API" }, status: "idle", lastRun: null, runs: 0 },
+    { id: "n2", type: "tool", x: 420, y: 160, data: { name: "Web Search", label: "Search the web" }, status: "idle", lastRun: null, runs: 0 },
+    { id: "n3", type: "tool", x: 420, y: 320, data: { name: "Data Extractor", label: "Extract fields" }, status: "idle", lastRun: null, runs: 0 },
+    { id: "n4", type: "logic", x: 760, y: 220, data: { name: "If", label: "Result count > 0" }, status: "idle", lastRun: null, runs: 0 },
+    { id: "n5", type: "tool", x: 1100, y: 140, data: { name: "Report Generator", label: "Create summary" }, status: "idle", lastRun: null, runs: 0 },
+    { id: "n6", type: "output", x: 1100, y: 340, data: { name: "Return", label: "Return empty" }, status: "idle", lastRun: null, runs: 0 },
+  ]);
+  const [edges, setEdges] = useState([
+    { id: "e1", source: "n1", target: "n2" }, { id: "e2", source: "n1", target: "n3" },
+    { id: "e3", source: "n2", target: "n4" }, { id: "e4", source: "n3", target: "n4" },
+    { id: "e5", source: "n4", target: "n5" }, { id: "e6", source: "n4", target: "n6" },
+  ]);
+  const [selectedId, setSelectedId] = useState(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(null);
+  const [panning, setPanning] = useState(null);
+  const [newEdge, setNewEdge] = useState(null);
+  const [testOpen, setTestOpen] = useState(false);
+  const [testInput, setTestInput] = useState('{\n  "query": "Q3 industry trends",\n  "sources": ["web", "docs"]\n}');
+  const [isSimulating, setIsSimulating] = useState(false);
+  const [logs, setLogs] = useState([]);
+  const canvasRef = useRef(null);
+  const { toasts, show: showToast } = useToast();
+
+  const historyRef = useRef([{ nodes: JSON.parse(JSON.stringify(nodes)), edges: JSON.parse(JSON.stringify(edges)) }]);
+  const historyIndexRef = useRef(0);
+
+  const pushHistory = (n, e) => { const s = historyRef.current.slice(0, historyIndexRef.current + 1); s.push({ nodes: JSON.parse(JSON.stringify(n)), edges: JSON.parse(JSON.stringify(e)) }); if (s.length > 50) s.shift(); historyRef.current = s; historyIndexRef.current = s.length - 1; };
+  const undo = () => { const i = historyIndexRef.current; if (i > 0) { historyIndexRef.current = i - 1; const st = historyRef.current[i - 1]; setNodes(JSON.parse(JSON.stringify(st.nodes))); setEdges(JSON.parse(JSON.stringify(st.edges))); setSelectedId(null); showToast("Undo"); } };
+  const redo = () => { const i = historyIndexRef.current; const s = historyRef.current; if (i < s.length - 1) { historyIndexRef.current = i + 1; const st = s[i + 1]; setNodes(JSON.parse(JSON.stringify(st.nodes))); setEdges(JSON.parse(JSON.stringify(st.edges))); setSelectedId(null); showToast("Redo"); } };
+
+  const toCanvas = (cx, cy) => { const r = canvasRef.current?.getBoundingClientRect(); return r ? { x: (cx - r.left - pan.x) / zoom, y: (cy - r.top - pan.y) / zoom } : { x: 0, y: 0 }; };
+  const handlePos = (nid, side) => { const n = nodes.find(x => x.id === nid); if (!n) return { x: 0, y: 0 }; if (side === "out") return { x: n.x + NODE_W, y: n.y + NODE_H / 2 }; return { x: n.x, y: n.y + NODE_H / 2 }; };
+  const selectedNode = nodes.find(n => n.id === selectedId);
+
+  useEffect(() => {
+    const onMove = (e) => {
+      if (dragging) { const pos = toCanvas(e.clientX, e.clientY); setNodes(prev => prev.map(n => n.id === dragging.id ? { ...n, x: pos.x - dragging.ox, y: pos.y - dragging.oy } : n)); }
+      if (panning) setPan({ x: e.clientX - panning.sx + panning.px, y: e.clientY - panning.sy + panning.py });
+      if (newEdge) { const pos = toCanvas(e.clientX, e.clientY); setNewEdge(prev => ({ ...prev, x2: pos.x, y2: pos.y })); }
+    };
+    const onUp = (e) => {
+      if (newEdge) { const pos = toCanvas(e.clientX, e.clientY); const target = nodes.find(n => { const hx = n.x, hy = n.y + NODE_H / 2; return Math.hypot(pos.x - hx, pos.y - hy) < 20 && n.id !== newEdge.source; }); if (target && !edges.some(ed => ed.source === newEdge.source && ed.target === target.id)) { const ne = [...edges, { id: `e${Date.now()}`, source: newEdge.source, target: target.id }]; setEdges(ne); pushHistory(nodes, ne); } setNewEdge(null); }
+      if (dragging) pushHistory(nodes, edges);
+      setDragging(null); setPanning(null);
+    };
+    const onWheel = (e) => { if (!canvasRef.current) return; e.preventDefault(); const r = canvasRef.current.getBoundingClientRect(); const mx = e.clientX - r.left, my = e.clientY - r.top; const dz = e.deltaY > 0 ? 0.9 : 1.1; const nz = Math.min(Math.max(zoom * dz, 0.3), 3); setPan({ x: mx - (mx - pan.x) * (nz / zoom), y: my - (my - pan.y) * (nz / zoom) }); setZoom(nz); };
+    window.addEventListener("mousemove", onMove); window.addEventListener("mouseup", onUp); canvasRef.current?.addEventListener("wheel", onWheel, { passive: false });
+    return () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); canvasRef.current?.removeEventListener("wheel", onWheel); };
+  }, [dragging, panning, newEdge, zoom, pan, nodes, edges]);
+
+  useEffect(() => {
+    const onKey = (e) => { const tag = document.activeElement?.tagName; if (tag === "INPUT" || tag === "TEXTAREA") return; const mod = navigator.platform.toUpperCase().indexOf("MAC") >= 0 ? e.metaKey : e.ctrlKey; if (mod && e.key === "z" && !e.shiftKey) { e.preventDefault(); undo(); } if ((mod && e.key === "z" && e.shiftKey) || (mod && e.key === "y")) { e.preventDefault(); redo(); } if (e.key === "Delete" || e.key === "Backspace") { if (selectedId) { e.preventDefault(); deleteNode(selectedId); } } if (e.key === "Escape") { setSelectedId(null); setNewEdge(null); } if (e.key === "=" || e.key === "+") { e.preventDefault(); setZoom(z => Math.min(z * 1.2, 3)); } if (e.key === "-" || e.key === "_") { e.preventDefault(); setZoom(z => Math.max(z * 0.8, 0.3)); } if (e.key === "0") { e.preventDefault(); setZoom(1); setPan({ x: 0, y: 0 }); } };
+    window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
+  }, [selectedId, nodes, edges, undo, redo]);
+
+  const deleteNode = (id) => { const nn = nodes.filter(n => n.id !== id); const ne = edges.filter(e => e.source !== id && e.target !== id); setNodes(nn); setEdges(ne); pushHistory(nn, ne); if (selectedId === id) setSelectedId(null); showToast("Node deleted"); };
+  const addNode = (template) => { const id = `n${Date.now()}`; const x = (-pan.x + 300 + Math.random() * 100) / zoom; const y = (-pan.y + 200 + Math.random() * 100) / zoom; const nn = [...nodes, { id, type: template.type, x, y, data: { name: template.name, label: template.label }, status: "idle", lastRun: null, runs: 0, isNew: true }]; setNodes(nn); pushHistory(nn, edges); setSelectedId(id); setTimeout(() => setNodes(prev => prev.map(n => n.id === id ? { ...n, isNew: false } : n)), 400); };
+  const updateNode = (id, patch) => setNodes(prev => prev.map(n => n.id === id ? { ...n, data: { ...n.data, ...patch } } : n));
+
+  const runSimulation = async () => {
+    if (isSimulating) return; setIsSimulating(true); setLogs([]); setNodes(prev => prev.map(n => ({ ...n, status: "idle" })));
+    const adj = {}; edges.forEach(e => { adj[e.source] = adj[e.source] || []; adj[e.source].push(e.target); });
+    const incoming = new Set(edges.map(e => e.target));
+    const triggers = nodes.filter(n => !incoming.has(n.id)).map(n => n.id);
+    const visited = new Set(); const queue = [...triggers]; const delay = ms => new Promise(r => setTimeout(r, ms));
+    const addLog = (nid, status, msg) => { const n = nodes.find(x => x.id === nid); setLogs(prev => [...prev, { time: new Date().toLocaleTimeString(), node: n?.data.name || nid, status, msg }]); };
+    while (queue.length) { const batch = [...queue]; queue.length = 0; for (const nid of batch) { if (visited.has(nid)) continue; visited.add(nid); setNodes(prev => prev.map(n => n.id === nid ? { ...n, status: "running" } : n)); addLog(nid, "running", "Executing..."); await delay(600); const success = Math.random() > 0.1; const status = success ? "success" : "fail"; setNodes(prev => prev.map(n => n.id === nid ? { ...n, status, lastRun: new Date().toLocaleTimeString(), runs: n.runs + 1 } : n)); addLog(nid, status, success ? "Completed" : "Failed"); await delay(200); if (success) queue.push(...(adj[nid] || [])); } }
+    setIsSimulating(false);
+  };
+  const resetSimulation = () => { setNodes(prev => prev.map(n => ({ ...n, status: "idle", lastRun: null, runs: 0 }))); setLogs([]); setIsSimulating(false); };
+
+  return (
+    <div style={{ display: "flex", height: "100vh", flexDirection: "column" }}>
+      <div style={{ height: 52, background: t.bg, borderBottom: `1px solid ${t.border}`, display: "flex", alignItems: "center", padding: "0 20px", gap: 12, flexShrink: 0 }}>
+        <button onClick={() => setScreen("overview")} style={{ padding: "6px 10px", borderRadius: t.radius, border: `1px solid ${t.border}`, background: t.bg, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>← Back</button>
+        <div style={{ width: 1, height: 20, background: t.border }} />
+        <div style={{ fontSize: 14, fontWeight: 700 }}>Market Analysis Pipeline</div>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center" }}>
+          <button onClick={() => setTestOpen(!testOpen)} style={{ padding: "8px 14px", borderRadius: t.radius, border: `1px solid ${t.border}`, background: t.bg, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>{testOpen ? <IconArrowLeft width={14} height={14} /> : <IconPlus width={14} height={14} />} Test Input</button>
+          <button onClick={undo} disabled={historyIndexRef.current <= 0} style={{ padding: "8px 10px", borderRadius: t.radius, border: `1px solid ${t.border}`, background: t.bg, fontSize: 12, cursor: historyIndexRef.current <= 0 ? "not-allowed" : "pointer", opacity: historyIndexRef.current <= 0 ? 0.4 : 1 }}><IconArrowLeft width={14} height={14} /></button>
+          <button onClick={redo} disabled={historyIndexRef.current >= historyRef.current.length - 1} style={{ padding: "8px 10px", borderRadius: t.radius, border: `1px solid ${t.border}`, background: t.bg, fontSize: 12, cursor: historyIndexRef.current >= historyRef.current.length - 1 ? "not-allowed" : "pointer", opacity: historyIndexRef.current >= historyRef.current.length - 1 ? 0.4 : 1 }}><IconChevronRight width={14} height={14} /></button>
+          <button onClick={runSimulation} disabled={isSimulating} style={{ padding: "8px 14px", borderRadius: t.radius, border: "none", background: isSimulating ? t.inkFaint : t.success, color: "#fff", fontSize: 12, fontWeight: 600, cursor: isSimulating ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 6 }}><IconPlay width={14} height={14} /> {isSimulating ? "Running..." : "Run"}</button>
+          <button onClick={resetSimulation} style={{ padding: "8px 14px", borderRadius: t.radius, border: `1px solid ${t.border}`, background: t.bg, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}><IconTrash width={14} height={14} /> Reset</button>
+        </div>
+      </div>
+      <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
+        <div style={{ width: 220, background: t.bgSoft, borderRight: `1px solid ${t.border}`, padding: 16, overflowY: "auto", flexShrink: 0 }}>
+          <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: t.inkMuted, marginBottom: 12 }}>Node Palette</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {palette.map((item, i) => { const meta = nodeMeta[item.type]; return (
+              <button key={i} onClick={() => addNode(item)} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: t.radius, border: `1px solid ${t.border}`, background: t.bg, cursor: "pointer", textAlign: "left", width: "100%" }} onMouseEnter={e => e.currentTarget.style.borderColor = meta.color} onMouseLeave={e => e.currentTarget.style.borderColor = t.border}>
+                <div style={{ width: 28, height: 28, borderRadius: t.radius, background: meta.bg, display: "flex", alignItems: "center", justifyContent: "center", color: meta.color, flexShrink: 0 }}><item.icon width={14} height={14} /></div>
+                <div><div style={{ fontSize: 12, fontWeight: 600 }}>{item.name}</div><div style={{ fontSize: 11, color: t.inkMuted }}>{item.label}</div></div>
+              </button>
+            ); })}
+          </div>
+        </div>
+        <div ref={canvasRef} style={{ flex: 1, position: "relative", overflow: "hidden", background: t.bgCanvas, cursor: panning ? "grabbing" : newEdge ? "crosshair" : "grab" }} onMouseDown={(e) => { if (e.target === e.currentTarget || e.target.tagName === "svg") { setPanning({ sx: e.clientX, sy: e.clientY, px: pan.x, py: pan.y }); setSelectedId(null); } }}>
+          <div style={{ position: "absolute", top: 16, left: "50%", transform: "translateX(-50%)", zIndex: 200, display: "flex", flexDirection: "column", gap: 8 }}>
+            {toasts.map(tst => <div key={tst.id} className={tst.exiting ? "toast-exit" : "toast-enter"} style={{ padding: "10px 20px", borderRadius: t.radiusLg, background: t.ink, color: "#fff", fontSize: 13, fontWeight: 500, boxShadow: t.shadowHover }}>{tst.msg}</div>)}
+          </div>
+          <div style={{ position: "absolute", left: 0, top: 0, transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transformOrigin: "0 0", width: 0, height: 0 }}>
+            <svg style={{ position: "absolute", left: -pan.x / zoom - 1000, top: -pan.y / zoom - 1000, width: 4000, height: 4000, pointerEvents: "none", opacity: 0.5 }}><defs><pattern id="dotGrid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="#d4d4d8"/></pattern></defs><rect width="100%" height="100%" fill="url(#dotGrid)"/></svg>
+            <svg style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, overflow: "visible", pointerEvents: "none", zIndex: 1 }}>
+              {edges.map(edge => { const s = handlePos(edge.source, "out"); const d = handlePos(edge.target, "in"); const active = selectedId && (edge.source === selectedId || edge.target === selectedId); return <path key={edge.id} d={bezier(s.x, s.y, d.x, d.y)} fill="none" stroke={active ? t.accent : "#c4c4c4"} strokeWidth={active ? 2.5 : 1.5} />; })}
+              {newEdge && <path d={bezier(newEdge.x1, newEdge.y1, newEdge.x2, newEdge.y2)} fill="none" stroke={t.accent} strokeWidth={2} strokeDasharray="6 4" />}
+            </svg>
+            {nodes.map(node => { const meta = nodeMeta[node.type]; const isSel = selectedId === node.id; const isTrigger = node.type === "trigger"; return (
+              <div key={node.id} className={node.isNew ? "node-spawn" : ""} onMouseDown={(e) => { e.stopPropagation(); setDragging({ id: node.id, ox: toCanvas(e.clientX, e.clientY).x - node.x, oy: toCanvas(e.clientX, e.clientY).y - node.y }); setSelectedId(node.id); }} style={{ position: "absolute", left: node.x, top: node.y, width: NODE_W, zIndex: isSel ? 10 : 2 }}>
+                <div className={node.status === "running" ? "node-running" : ""} style={{ background: t.bg, borderRadius: t.radiusLg, border: `1.5px solid ${isSel ? t.accent : t.border}`, boxShadow: isSel ? `0 0 0 3px ${t.accentSoft}, 0 4px 20px rgba(0,0,0,0.08)` : t.shadow, transition: "box-shadow 0.2s, border-color 0.2s", overflow: "hidden", position: "relative" }}>
+                  {node.status !== "idle" && <div style={{ position: "absolute", top: -6, right: -6, width: 14, height: 14, borderRadius: "50%", background: node.status === "running" ? t.accent : node.status === "success" ? t.success : t.fail, border: "2px solid #fff", zIndex: 20 }} />}
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderBottom: `1px solid ${t.border}` }}>
+                    <div style={{ width: 24, height: 24, borderRadius: 4, background: meta.bg, display: "flex", alignItems: "center", justifyContent: "center", color: meta.color, flexShrink: 0 }}><meta.icon width={12} height={12} /></div>
+                    <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{node.data.name}</div><div style={{ fontSize: 10, color: t.inkMuted, marginTop: 1 }}>{meta.label}</div></div>
+                    {isSel && <button onClick={(e) => { e.stopPropagation(); deleteNode(node.id); }} style={{ width: 20, height: 20, borderRadius: 4, border: "none", background: "transparent", color: t.inkMuted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><IconTrash width={12} height={12} /></button>}
+                  </div>
+                  <div style={{ padding: "10px 12px", fontSize: 11, color: t.inkMuted, lineHeight: 1.4 }}>{node.data.label}</div>
+                </div>
+                {node.lastRun && <div style={{ position: "absolute", bottom: -22, left: 0, right: 0, textAlign: "center" }}><span style={{ fontSize: 10, color: node.status === "success" ? t.success : t.fail, fontWeight: 600, background: "#fff", padding: "2px 8px", borderRadius: 100, border: `1px solid ${node.status === "success" ? t.success : t.fail}20` }}>{node.status === "success" ? "✓" : "✕"} {node.runs} runs</span></div>}
+                {!isTrigger && <div style={{ position: "absolute", left: -HANDLE_R, top: NODE_H / 2 - HANDLE_R, width: HANDLE_R * 2, height: HANDLE_R * 2, borderRadius: "50%", background: t.bg, border: `2px solid ${isSel ? t.accent : "#c4c4c4"}`, cursor: "crosshair", zIndex: 5 }} />}
+                <div onMouseDown={(e) => { e.stopPropagation(); const pos = handlePos(node.id, "out"); setNewEdge({ source: node.id, x1: pos.x, y1: pos.y, x2: pos.x, y2: pos.y }); }} style={{ position: "absolute", right: -HANDLE_R, top: NODE_H / 2 - HANDLE_R, width: HANDLE_R * 2, height: HANDLE_R * 2, borderRadius: "50%", background: isSel ? t.accent : "#c4c4c4", border: `2px solid ${t.bg}`, cursor: "crosshair", zIndex: 5 }} />
+              </div>
+            ); })}
+          </div>
+          <div style={{ position: "absolute", bottom: 16, left: 16, display: "flex", gap: 4, zIndex: 50 }}>
+            <button onClick={() => setZoom(z => Math.min(z * 1.2, 3))} style={{ width: 32, height: 32, borderRadius: t.radius, background: t.bg, border: `1px solid ${t.border}`, fontSize: 16, fontWeight: 600, cursor: "pointer" }}>+</button>
+            <button style={{ width: 56, height: 32, borderRadius: t.radius, background: t.bg, border: `1px solid ${t.border}`, fontSize: 12, fontWeight: 600 }}>{Math.round(zoom * 100)}%</button>
+            <button onClick={() => setZoom(z => Math.max(z * 0.8, 0.3))} style={{ width: 32, height: 32, borderRadius: t.radius, background: t.bg, border: `1px solid ${t.border}`, fontSize: 16, fontWeight: 600, cursor: "pointer" }}>−</button>
+            <button onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} style={{ width: 32, height: 32, borderRadius: t.radius, background: t.bg, border: `1px solid ${t.border}`, fontSize: 12, cursor: "pointer" }}><IconArrowLeft width={14} height={14} /></button>
+          </div>
+          <div onClick={() => setSelectedId(null)} style={{ position: "absolute", inset: 0, zIndex: 0 }} />
+        </div>
+        <div style={{ width: 300, background: t.bg, borderLeft: `1px solid ${t.border}`, display: "flex", flexDirection: "column", flexShrink: 0 }}>
+          <div style={{ padding: 20, borderBottom: `1px solid ${t.border}`, overflowY: "auto", maxHeight: testOpen ? "35%" : "55%" }}>
+            {selectedNode ? (
+              <div>
+                <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: t.inkMuted, marginBottom: 16 }}>Properties</div>
+                <div style={{ marginBottom: 14 }}><label style={{ fontSize: 10, fontWeight: 600, textTransform: "uppercase", color: t.inkMuted, letterSpacing: "0.05em", marginBottom: 6, display: "block" }}>Name</label><input value={selectedNode.data.name} onChange={e => updateNode(selectedNode.id, { name: e.target.value })} style={{ width: "100%", padding: "8px 12px", borderRadius: t.radius, border: `1px solid ${t.border}`, fontSize: 13, outline: "none" }} /></div>
+                <div style={{ marginBottom: 14 }}><label style={{ fontSize: 10, fontWeight: 600, textTransform: "uppercase", color: t.inkMuted, letterSpacing: "0.05em", marginBottom: 6, display: "block" }}>Description</label><input value={selectedNode.data.label} onChange={e => updateNode(selectedNode.id, { label: e.target.value })} style={{ width: "100%", padding: "8px 12px", borderRadius: t.radius, border: `1px solid ${t.border}`, fontSize: 13, outline: "none" }} /></div>
+                <div style={{ borderTop: `1px solid ${t.border}`, paddingTop: 14 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: t.inkMuted, marginBottom: 10 }}>Connections</div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {edges.filter(e => e.source === selectedNode.id).map(e => { const target = nodes.find(n => n.id === e.target); return target && (
+                      <div key={e.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", borderRadius: t.radius, background: t.bgSoft, fontSize: 12 }}><div style={{ width: 6, height: 6, borderRadius: "50%", background: t.accent }} /><span style={{ flex: 1 }}>→ {target.data.name}</span><button onClick={() => { const ne = edges.filter(ed => ed.id !== e.id); setEdges(ne); pushHistory(nodes, ne); }} style={{ border: "none", background: "transparent", color: t.inkMuted, cursor: "pointer", fontSize: 14 }}>×</button></div>
+                    ); })}
+                    {edges.filter(e => e.target === selectedNode.id).map(e => { const source = nodes.find(n => n.id === e.source); return source && (
+                      <div key={e.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", borderRadius: t.radius, background: t.bgSoft, fontSize: 12 }}><div style={{ width: 6, height: 6, borderRadius: "50%", background: "#c4c4c4" }} /><span style={{ flex: 1 }}>← {source.data.name}</span><button onClick={() => { const ne = edges.filter(ed => ed.id !== e.id); setEdges(ne); pushHistory(nodes, ne); }} style={{ border: "none", background: "transparent", color: t.inkMuted, cursor: "pointer", fontSize: 14 }}>×</button></div>
+                    ); })}
+                    {edges.filter(e => e.source === selectedNode.id || e.target === selectedNode.id).length === 0 && <div style={{ fontSize: 12, color: t.inkMuted, fontStyle: "italic" }}>No connections</div>}
+                  </div>
+                </div>
+                <div style={{ borderTop: `1px solid ${t.border}`, paddingTop: 14, marginTop: 14 }}><button onClick={() => deleteNode(selectedNode.id)} style={{ width: "100%", padding: "10px", borderRadius: t.radius, border: `1px solid ${t.fail}`, background: t.failBg, color: t.fail, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Delete Node</button></div>
+              </div>
+            ) : (
+              <div style={{ textAlign: "center", padding: "30px 0" }}><div style={{ fontSize: 13, color: t.inkMuted, marginBottom: 6 }}>Select a node</div><div style={{ fontSize: 12, color: t.inkFaint }}>Click any node to edit properties</div></div>
+            )}
+          </div>
+          <div style={{ padding: 16, borderBottom: `1px solid ${t.border}`, background: t.bgSoft }}>
+            <div onClick={() => setTestOpen(!testOpen)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer" }}>
+              <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: t.inkMuted }}>Test Input</span>
+              <span style={{ fontSize: 12, color: t.inkMuted, transition: "transform 0.2s", transform: testOpen ? "rotate(180deg)" : "rotate(0deg)" }}>▼</span>
+            </div>
+            {testOpen && (
+              <div style={{ marginTop: 10 }}>
+                <textarea value={testInput} onChange={e => setTestInput(e.target.value)} style={{ width: "100%", padding: 10, borderRadius: t.radius, border: `1px solid ${t.border}`, fontSize: 11, fontFamily: t.mono, minHeight: 80, resize: "vertical", outline: "none", background: t.bg, lineHeight: 1.5 }} />
+                <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                  <button onClick={runSimulation} disabled={isSimulating} style={{ flex: 1, padding: "8px", borderRadius: t.radius, border: "none", background: t.success, color: "#fff", fontSize: 12, fontWeight: 600, cursor: isSimulating ? "not-allowed" : "pointer" }}>{isSimulating ? "Running..." : "Run with Input"}</button>
+                </div>
+              </div>
+            )}
+          </div>
+          <div style={{ flex: 1, overflowY: "auto", padding: 16 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: t.inkMuted, marginBottom: 10 }}>Execution Logs</div>
+            {logs.length === 0 ? <div style={{ fontSize: 12, color: t.inkFaint, fontStyle: "italic", padding: "10px 0" }}>No runs yet. Click Run to start simulation.</div> : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {logs.map((log, i) => (
+                  <div key={i} style={{ padding: "8px 10px", borderRadius: t.radius, background: log.status === "fail" ? t.failBg : log.status === "success" ? t.successBg : t.runBg, fontSize: 11, lineHeight: 1.4 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}><span style={{ fontFamily: t.mono, color: t.inkMuted, fontSize: 10 }}>{log.time}</span><span style={{ fontWeight: 600, color: log.status === "fail" ? t.fail : log.status === "success" ? t.success : t.accent }}>{log.node}</span></div>
+                    <div style={{ color: t.inkSoft }}>{log.msg}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================
+   SCREEN 5: KNOWLEDGE BASES
+   ================================================================ */
+function KBListScreen({ setScreen }) {
+  const kbs = [
+    { id: 1, name: "Product Docs", files: 245, status: "ready", updated: "2d ago", size: "128 MB" },
+    { id: 2, name: "Market Research", files: 128, status: "ready", updated: "5d ago", size: "64 MB" },
+    { id: 3, name: "Internal Wiki", files: 89, status: "indexing", updated: "7d ago", size: "32 MB" },
+    { id: 4, name: "Competitor Intel", files: 56, status: "ready", updated: "1w ago", size: "24 MB" },
+  ];
+  return (
+    <div style={{ padding: "32px 40px", maxWidth: 1200 }}>
+      <Reveal><PageHeader title="Knowledge Bases" subtitle="Store and search your project documents" action={<Button variant="primary" icon={IconPlus}>Create KB</Button>} /></Reveal>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
+        {kbs.map((kb, i) => (
+          <Reveal key={kb.id} delay={i + 1}>
+            <Card onClick={() => setScreen("kb")}>
+              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 16 }}>
+                <div style={{ width: 40, height: 40, borderRadius: t.radiusLg, background: t.bgSoft, display: "flex", alignItems: "center", justifyContent: "center", color: t.inkMuted }}><IconKB width={20} height={20} /></div>
+                <StatusPill status={kb.status} />
+              </div>
+              <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>{kb.name}</div>
+              <div style={{ fontSize: 13, color: t.inkMuted, marginBottom: 16 }}>{kb.files} files · {kb.size}</div>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 12, borderTop: `1px solid ${t.border}` }}>
+                <span style={{ fontSize: 12, color: t.inkMuted }}>Updated {kb.updated}</span>
+                <IconChevronRight width={14} height={14} style={{ color: t.inkFaint }} />
+              </div>
+            </Card>
+          </Reveal>
+        ))}
+        <Reveal delay={5}>
+          <Card hover={true} style={{ borderStyle: "dashed", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, minHeight: 200 }}>
+            <div style={{ width: 48, height: 48, borderRadius: "50%", background: t.bgSoft, display: "flex", alignItems: "center", justifyContent: "center" }}><IconPlus width={20} height={20} style={{ color: t.inkMuted }} /></div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: t.inkMuted }}>Create Knowledge Base</div>
+          </Card>
+        </Reveal>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================
+   SCREEN 6: CONVERSATIONS
+   ================================================================ */
+function ConversationsScreen({ setScreen }) {
+  const [activeChat, setActiveChat] = useState(1);
+  const [input, setInput] = useState("");
+  const conversations = [
+    { id: 1, agent: "Research Analyst", preview: "Q3 industry trends analysis...", time: "2m", unread: 2 },
+    { id: 2, agent: "Brand Strategist", preview: "Positioning doc is ready", time: "1h", unread: 0 },
+    { id: 3, agent: "Code Reviewer", preview: "LGTM on PR #442", time: "3h", unread: 0 },
+  ];
+  const messages = {
+    1: [
+      { role: "user", text: "Analyze Q3 industry trends for SaaS" },
+      { role: "agent", text: "I've analyzed the latest Q3 data. Here are the key trends:\n\n1. AI integration is now table stakes\n2. PLG motion dominates new entrants\n3. Pricing pressure from open-source alternatives\n\nWould you like me to dive deeper into any of these?" },
+      { role: "user", text: "Focus on #2 — PLG motion" },
+      { role: "agent", text: "Product-Led Growth strategies in Q3:\n\n• Freemium tiers expanded by 40% YoY\n• Self-serve onboarding avg 3.2 min\n• PQL → SQL conversion at 18%\n• Top performers: Figma, Notion, Linear\n\nSource: OpenView 2024 Report" },
+    ],
+    2: [{ role: "agent", text: "Your positioning document is ready for review. I've attached the competitive analysis and messaging framework." }],
+    3: [{ role: "agent", text: "PR #442 looks good. All tests pass. One minor suggestion on error handling in the webhook handler." }],
+  };
+  return (
+    <div style={{ display: "flex", height: "100vh" }}>
+      <div style={{ width: 280, background: t.bgSoft, borderRight: `1px solid ${t.border}`, display: "flex", flexDirection: "column" }}>
+        <div style={{ padding: 20, borderBottom: `1px solid ${t.border}` }}>
+          <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 12 }}>Conversations</div>
+          <div style={{ padding: "8px 12px", borderRadius: t.radius, border: `1px solid ${t.border}`, background: t.bg, fontSize: 13, color: t.inkMuted, display: "flex", alignItems: "center", gap: 8 }}><IconSearch width={14} height={14} /> Search...</div>
+        </div>
+        <div style={{ flex: 1, overflowY: "auto" }}>
+          {conversations.map(c => (
+            <div key={c.id} onClick={() => setActiveChat(c.id)} style={{ padding: "14px 20px", cursor: "pointer", borderLeft: `3px solid ${activeChat === c.id ? t.accent : "transparent"}`, background: activeChat === c.id ? t.bg : "transparent", transition: "all 0.15s" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>{c.agent}</span>
+                <span style={{ fontSize: 11, color: t.inkMuted }}>{c.time}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 12, color: t.inkMuted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: 1 }}>{c.preview}</span>
+                {c.unread > 0 && <span style={{ marginLeft: 8, padding: "2px 6px", borderRadius: 100, background: t.accent, color: "#fff", fontSize: 10, fontWeight: 600 }}>{c.unread}</span>}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", background: t.bg }}>
+        <div style={{ padding: "16px 24px", borderBottom: `1px solid ${t.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ width: 32, height: 32, borderRadius: "50%", background: t.bgSoft, display: "flex", alignItems: "center", justifyContent: "center" }}><IconBot width={16} height={16} style={{ color: t.inkMuted }} /></div>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 600 }}>{conversations.find(c => c.id === activeChat)?.agent}</div>
+              <div style={{ fontSize: 11, color: t.success }}>● Online</div>
+            </div>
+          </div>
+          <button onClick={() => setScreen("overview")} style={{ padding: "6px 10px", borderRadius: t.radius, border: `1px solid ${t.border}`, background: t.bg, fontSize: 12, cursor: "pointer" }}>Close</button>
+        </div>
+        <div style={{ flex: 1, overflowY: "auto", padding: "24px", display: "flex", flexDirection: "column", gap: 16 }}>
+          {messages[activeChat]?.map((msg, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: msg.role === "user" ? "flex-end" : "flex-start" }}>
+              <div style={{ maxWidth: "70%", padding: "12px 16px", borderRadius: msg.role === "user" ? "16px 16px 4px 16px" : "16px 16px 16px 4px", background: msg.role === "user" ? t.ink : t.bgSoft, color: msg.role === "user" ? "#fff" : t.ink, fontSize: 14, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
+                {msg.text}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div style={{ padding: "16px 24px", borderTop: `1px solid ${t.border}` }}>
+          <div style={{ display: "flex", gap: 10 }}>
+            <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && input.trim()) { setInput(""); } }} placeholder="Message agent..." style={{ flex: 1, padding: "12px 16px", borderRadius: t.radiusLg, border: `1px solid ${t.border}`, fontSize: 14, outline: "none" }} />
+            <button style={{ width: 44, height: 44, borderRadius: "50%", background: t.ink, border: "none", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><IconSend width={18} height={18} /></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================
+   SCREEN 7: RUNS
+   ================================================================ */
+function RunsScreen({ setScreen }) {
+  const [filter, setFilter] = useState("all");
+  const runs = [
+    { id: "run_8f2a9c", agent: "Research Analyst", status: "completed", duration: "12.4s", started: "14:32:01", input: "Q3 trends" },
+    { id: "run_7e1b4d", agent: "Brand Strategist", status: "completed", duration: "8.7s", started: "14:24:18", input: "Positioning doc" },
+    { id: "run_6c0a3e", agent: "Competitor Scan", status: "failed", duration: "—", started: "14:15:42", input: "Deep scan" },
+    { id: "run_5b9f2a", agent: "Support Triage", status: "running", duration: "4.2s", started: "14:30:05", input: "Ticket #4482" },
+    { id: "run_4a8e1b", agent: "Code Reviewer", status: "completed", duration: "22.1s", started: "13:58:33", input: "PR #442" },
+  ];
+  const filtered = filter === "all" ? runs : runs.filter(r => r.status === filter);
+  return (
+    <div style={{ padding: "32px 40px", maxWidth: 1200 }}>
+      <Reveal><PageHeader title="Runs" subtitle="Execution history for all agents" action={<Button variant="primary" icon={IconPlay}>Run Agent</Button>} /></Reveal>
+      <Reveal delay={1}>
+        <div style={{ display: "flex", gap: 12, marginBottom: 24 }}>
+          {["all", "completed", "failed", "running"].map(f => (
+            <button key={f} onClick={() => setFilter(f)} style={{ padding: "8px 16px", borderRadius: t.radius, fontSize: 13, fontWeight: 600, cursor: "pointer", border: `1px solid ${filter === f ? t.ink : t.border}`, background: filter === f ? t.ink : t.bg, color: filter === f ? "#fff" : t.ink, textTransform: "capitalize" }}>{f}</button>
+          ))}
+        </div>
+      </Reveal>
+      <Reveal delay={2}>
+        <div style={{ border: `1px solid ${t.border}`, borderRadius: t.radiusXl, overflow: "hidden" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr 100px 100px 1fr", gap: 0, padding: "12px 20px", background: t.bgSoft, fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: t.inkMuted }}>
+            <div>Run ID</div><div>Agent</div><div>Status</div><div>Duration</div><div>Started</div>
+          </div>
+          {filtered.map((run, i) => (
+            <div key={run.id} style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr 100px 100px 1fr", gap: 0, padding: "14px 20px", borderTop: `1px solid ${t.border}`, fontSize: 13, alignItems: "center", transition: "background 0.1s", cursor: "pointer" }} onMouseEnter={e => e.currentTarget.style.background = t.bgSoft} onMouseLeave={e => e.currentTarget.style.background = t.bg}>
+              <div style={{ fontFamily: t.mono, color: t.inkSoft }}>{run.id}</div>
+              <div style={{ fontWeight: 500 }}>{run.agent}</div>
+              <div><StatusPill status={run.status} /></div>
+              <div style={{ fontVariantNumeric: "tabular-nums", color: t.inkMuted }}>{run.duration}</div>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <span style={{ color: t.inkMuted }}>{run.started}</span>
+                <IconChevronRight width={14} height={14} style={{ color: t.inkFaint }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </Reveal>
+    </div>
+  );
+}
+
+/* ================================================================
+   SCREEN 8: SETTINGS
+   ================================================================ */
+function SettingsScreen({ setScreen }) {
+  const [activeSection, setActiveSection] = useState("general");
+  const sections = [
+    { id: "general", label: "General", icon: IconSettings },
+    { id: "api", label: "API Keys", icon: IconKey },
+    { id: "members", label: "Members", icon: IconUser },
+    { id: "danger", label: "Danger Zone", icon: IconAlert },
+  ];
+  return (
+    <div style={{ display: "flex", height: "100vh" }}>
+      <div style={{ width: 240, background: t.bgSoft, borderRight: `1px solid ${t.border}`, padding: "32px 0" }}>
+        <div style={{ fontSize: 18, fontWeight: 700, padding: "0 24px", marginBottom: 24 }}>Settings</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          {sections.map(s => (
+            <button key={s.id} onClick={() => setActiveSection(s.id)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 24px", fontSize: 14, fontWeight: 500, cursor: "pointer", border: "none", background: "transparent", color: activeSection === s.id ? t.ink : t.inkMuted, borderLeft: `3px solid ${activeSection === s.id ? t.accent : "transparent"}`, textAlign: "left" }}>
+              <s.icon width={16} height={16} />{s.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div style={{ flex: 1, padding: "40px 48px", overflowY: "auto" }}>
+        {activeSection === "general" && (
+          <div style={{ maxWidth: 600 }}>
+            <h2 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>General</h2>
+            <p style={{ fontSize: 14, color: t.inkMuted, marginBottom: 32 }}>Manage your project settings</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+              <div>
+                <label style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", color: t.inkMuted, letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Project Name</label>
+                <input defaultValue="Acme Corp" style={{ width: "100%", padding: "10px 14px", borderRadius: t.radius, border: `1px solid ${t.border}`, fontSize: 14, outline: "none" }} />
+              </div>
+              <div>
+                <label style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", color: t.inkMuted, letterSpacing: "0.05em", marginBottom: 8, display: "block" }}>Timezone</label>
+                <input defaultValue="UTC" style={{ width: "100%", padding: "10px 14px", borderRadius: t.radius, border: `1px solid ${t.border}`, fontSize: 14, outline: "none" }} />
+              </div>
+              <div style={{ display: "flex", gap: 10, paddingTop: 16 }}>
+                <Button variant="primary">Save Changes</Button>
+                <Button variant="secondary">Cancel</Button>
+              </div>
+            </div>
+          </div>
+        )}
+        {activeSection === "api" && (
+          <div style={{ maxWidth: 600 }}>
+            <h2 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>API Keys</h2>
+            <p style={{ fontSize: 14, color: t.inkMuted, marginBottom: 32 }}>Manage access to your project API</p>
+            <Card hover={false} style={{ marginBottom: 16 }}>
+              <div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", color: t.inkMuted, letterSpacing: "0.1em", marginBottom: 12 }}>Project API Key</div>
+              <div style={{ display: "flex", gap: 10 }}>
+                <input value="proj_••••••••••••••••••••••••" readOnly style={{ flex: 1, padding: "10px 14px", borderRadius: t.radius, border: `1px solid ${t.border}`, fontSize: 14, fontFamily: t.mono, background: t.bgSoft, color: t.inkMuted }} />
+                <Button variant="secondary">Regenerate</Button>
+              </div>
+            </Card>
+          </div>
+        )}
+        {activeSection === "members" && (
+          <div style={{ maxWidth: 600 }}>
+            <h2 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>Members</h2>
+            <p style={{ fontSize: 14, color: t.inkMuted, marginBottom: 32 }}>Manage team access</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {[{ name: "John Doe", email: "john@acme.com", role: "Owner" }, { name: "Sarah Chen", email: "sarah@acme.com", role: "Editor" }, { name: "Alex Morgan", email: "alex@acme.com", role: "Viewer" }].map(m => (
+                <Card key={m.email} hover={false} style={{ padding: 16 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                      <div style={{ width: 36, height: 36, borderRadius: "50%", background: t.bgSoft, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700 }}>{m.name.split(" ").map(n => n[0]).join("")}</div>
+                      <div><div style={{ fontSize: 14, fontWeight: 600 }}>{m.name}</div><div style={{ fontSize: 12, color: t.inkMuted }}>{m.email}</div></div>
+                    </div>
+                    <span style={{ fontSize: 12, fontWeight: 600, padding: "4px 12px", borderRadius: t.radius, background: t.bgSoft }}>{m.role}</span>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </div>
+        )}
+        {activeSection === "danger" && (
+          <div style={{ maxWidth: 600 }}>
+            <h2 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>Danger Zone</h2>
+            <p style={{ fontSize: 14, color: t.inkMuted, marginBottom: 32 }}>Irreversible actions</p>
+            <Card hover={false} style={{ borderColor: t.fail }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: t.fail, marginBottom: 4 }}>Delete Project</div>
+                  <div style={{ fontSize: 13, color: t.inkMuted }}>This will permanently delete all agents, tools, runs, and knowledge bases.</div>
+                </div>
+                <Button variant="secondary" icon={IconTrash}>Delete</Button>
+              </div>
+            </Card>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================
+   APP
+   ================================================================ */
+function App() {
+  const [screen, setScreen] = useState("overview");
+  const screens = {
+    overview: <OverviewScreen setScreen={setScreen} />,
+    agents: <AgentsScreen setScreen={setScreen} />,
+    editor: <EditorScreen setScreen={setScreen} />,
+    canvas: <CanvasScreen setScreen={setScreen} />,
+    kb: <KBListScreen setScreen={setScreen} />,
+    conversations: <ConversationsScreen setScreen={setScreen} />,
+    runs: <RunsScreen setScreen={setScreen} />,
+    settings: <SettingsScreen setScreen={setScreen} />,
+  };
+  return (
+    <div style={{ display: "flex", height: "100vh" }}>
+      {screen !== "canvas" && screen !== "conversations" && <Sidebar screen={screen} setScreen={setScreen} />}
+      {(screen === "canvas" || screen === "conversations") && (
+        <div style={{ position: "fixed", left: 16, top: 16, zIndex: 100 }}>
+          <button onClick={() => setScreen("overview")} style={{ width: 44, height: 44, borderRadius: t.radius, display: "flex", alignItems: "center", justifyContent: "center", background: t.bg, color: t.ink, border: `1px solid ${t.border}`, cursor: "pointer", boxShadow: t.shadowHover }}>
+            <IconGrid width={20} height={20} />
+          </button>
+        </div>
+      )}
+      <main style={{ flex: 1, overflowY: ["canvas", "conversations"].includes(screen) ? "hidden" : "auto", background: t.bg }}>
+        {screens[screen]}
+      </main>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>

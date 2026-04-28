@@ -1,6 +1,7 @@
 export interface Agent {
   id: string
   project_id: string
+  provider_id?: string | null
   name: string
   instructions: string
   params_schema: Record<string, unknown>
@@ -12,6 +13,18 @@ export interface Agent {
   output_mode: 'text' | 'json'
   memory_config: MemoryConfig
   published: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface LlmProvider {
+  id: string
+  project_id: string
+  name: string
+  provider_type: 'openrouter' | 'gemini' | 'openai'
+  api_key_secret_name: string
+  base_url: string | null
+  is_default: boolean
   created_at: string
   updated_at: string
 }

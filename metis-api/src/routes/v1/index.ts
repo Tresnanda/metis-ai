@@ -14,6 +14,7 @@ import { registerInviteRoutes } from './invites.route.js'
 import { registerTriggerCrudRoutes } from './triggers.route.js'
 import { registerWebhookRoutes } from './webhooks.route.js'
 import { registerToolRunRoutes } from './tool-runs.route.js'
+import { registerLlmProviderRoutes } from './llm-providers.route.js'
 
 export async function registerV1Routes(app: FastifyInstance) {
   await registerAgentRoutes(app)
@@ -31,4 +32,5 @@ export async function registerV1Routes(app: FastifyInstance) {
   await registerTriggerCrudRoutes(app)
   await registerWebhookRoutes(app)
   await registerToolRunRoutes(app)
+  await registerLlmProviderRoutes(app)
 }

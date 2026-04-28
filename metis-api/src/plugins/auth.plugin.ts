@@ -4,6 +4,7 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
 import { createHash } from 'crypto'
 import { createClient } from '@supabase/supabase-js'
 import { getDb } from '../db/client.js'
+import { getConfig } from '../config.js'
 
 declare module 'fastify' {
   interface FastifyRequest { project_id: string }
@@ -41,6 +42,7 @@ const supabaseAdmin = createClient(
 
 export default fp(async (app: FastifyInstance) => {
   app.decorateRequest('project_id', '')
+  const config = getConfig()
 
   app.addHook('onRequest', async (req: FastifyRequest, reply: FastifyReply) => {
     const urlPath = req.url.split('?')[0]
@@ -48,6 +50,10 @@ export default fp(async (app: FastifyInstance) => {
     if (SKIP_PREFIXES.some(p => urlPath.startsWith(p))) return
 
     const raw = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '')
+    if (!raw && config.NODE_ENV !== 'production' && config.DEV_BYPASS_PROJECT_ID) {
+      req.project_id = config.DEV_BYPASS_PROJECT_ID
+      return
+    }
     if (!raw) return reply.status(401).send({ error: 'Missing Authorization header' })
 
     // JWT path: token starts with "eyJ" (base64url JSON)

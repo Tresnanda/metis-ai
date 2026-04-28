@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metis — Wide-Canvas Horizontal Layout</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #fff;
+    color: #111;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* TOP NAV */
+  .top-nav {
+    height: 64px;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 40px; flex-shrink: 0;
+  }
+  .nav-left { display: flex; align-items: center; gap: 32px; }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  }
+  .brand-dot { width: 8px; height: 8px; background: #111; border-radius: 50%; }
+  .nav-links { display: flex; gap: 4px; }
+  .nav-link {
+    padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    color: #888; cursor: pointer; transition: all 0.15s;
+  }
+  .nav-link:hover { color: #111; background: #f5f5f5; }
+  .nav-link.active { color: #111; background: #f0f0f0; font-weight: 600; }
+  .nav-right { display: flex; align-items: center; gap: 16px; }
+  .search-box {
+    width: 280px; padding: 8px 16px; border-radius: 8px;
+    border: 1px solid #e8e8e8; background: #fafafa;
+    font-size: 13px; color: #888; outline: none;
+  }
+  .user-pill {
+    padding: 8px 16px; border-radius: 100px; background: #111; color: #fff;
+    font-size: 13px; font-weight: 500;
+  }
+
+  /* MAIN SCROLL AREA */
+  .main-scroll { flex: 1; overflow-y: auto; }
+
+  /* HERO STRIP — full width, editorial */
+  .hero-strip {
+    padding: 48px 40px 32px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .hero-title {
+    font-size: 48px; font-weight: 200; letter-spacing: -0.03em; line-height: 1.1;
+    margin-bottom: 8px;
+  }
+  .hero-sub { font-size: 18px; color: #999; font-weight: 300; }
+
+  /* WIDE METRIC STRIPS */
+  .wide-metrics {
+    display: flex;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .wide-metric {
+    flex: 1; padding: 32px 40px;
+    border-right: 1px solid #f0f0f0;
+    display: flex; flex-direction: column; gap: 8px;
+    transition: background 0.2s;
+  }
+  .wide-metric:last-child { border-right: none; }
+  .wide-metric:hover { background: #fafafa; }
+  .wide-metric-label {
+    font-size: 12px; font-weight: 500; color: #aaa; text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .wide-metric-value {
+    font-size: 42px; font-weight: 200; letter-spacing: -0.03em; line-height: 1;
+  }
+  .wide-metric-note { font-size: 14px; color: #999; font-weight: 300; }
+  .wide-metric-bar {
+    margin-top: 16px; height: 2px; background: #f0f0f0; overflow: hidden;
+  }
+  .wide-metric-bar-fill { height: 100%; background: #111; }
+
+  /* CONTENT GRID */
+  .content-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+  .content-col {
+    padding: 32px 40px;
+    border-right: 1px solid #f0f0f0;
+  }
+  .content-col:last-child { border-right: none; }
+  .col-title {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.1em; color: #ccc; margin-bottom: 24px;
+  }
+
+  /* Run list — minimal */
+  .run-item {
+    display: flex; align-items: center; gap: 16px;
+    padding: 16px 0; border-bottom: 1px solid #f5f5f5;
+    transition: padding-left 0.2s;
+  }
+  .run-item:hover { padding-left: 8px; background: #fafafa; margin: 0 -40px; padding-left: 48px; padding-right: 40px; }
+  .run-status-icon {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 12px; font-weight: 700;
+  }
+  .run-status-icon.ok { background: #f0fdf4; color: #166534; }
+  .run-status-icon.fail { background: #fef2f2; color: #991b1b; }
+  .run-status-icon.run { background: #eff6ff; color: #1e40af; }
+  .run-info { flex: 1; }
+  .run-info-name { font-size: 15px; font-weight: 500; }
+  .run-info-meta { font-size: 13px; color: #bbb; margin-top: 2px; }
+  .run-dur { font-size: 14px; color: #999; font-variant-numeric: tabular-nums; }
+
+  /* Agent list */
+  .agent-row {
+    display: flex; align-items: center; gap: 16px;
+    padding: 14px 0; border-bottom: 1px solid #f5f5f5;
+  }
+  .agent-avatar {
+    width: 36px; height: 36px; border-radius: 10px; background: #f5f5f5;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #666;
+  }
+  .agent-info { flex: 1; }
+  .agent-name { font-size: 14px; font-weight: 500; }
+  .agent-meta { font-size: 12px; color: #bbb; margin-top: 2px; }
+  .agent-stat { text-align: right; }
+  .agent-stat-value { font-size: 18px; font-weight: 300; }
+  .agent-stat-label { font-size: 11px; color: #ccc; }
+
+  /* Bottom action bar */
+  .bottom-bar {
+    padding: 24px 40px; border-top: 1px solid #f0f0f0;
+    display: flex; gap: 12px;
+  }
+  .bottom-btn {
+    padding: 12px 24px; border-radius: 8px; border: 1px solid #e8e8e8;
+    background: #fff; font-size: 14px; font-weight: 500; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .bottom-btn:hover { background: #111; color: #fff; border-color: #111; }
+  .bottom-btn.primary { background: #111; color: #fff; border-color: #111; }
+  .bottom-btn.primary:hover { background: #333; }
+</style>
+</head>
+<body>
+
+<header class="top-nav">
+  <div class="nav-left">
+    <div class="brand"><div class="brand-dot"></div>Metis</div>
+    <div class="nav-links">
+      <div class="nav-link active">Overview</div>
+      <div class="nav-link">Agents</div>
+      <div class="nav-link">Tools</div>
+      <div class="nav-link">Knowledge</div>
+      <div class="nav-link">Runs</div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <input class="search-box" placeholder="Search agents, tools, runs..." />
+    <div class="user-pill">JD</div>
+  </div>
+</header>
+
+<div class="main-scroll">
+  <div class="hero-strip">
+    <div class="hero-title">Project overview</div>
+    <div class="hero-sub">Acme Corp — Production workspace</div>
+  </div>
+
+  <div class="wide-metrics">
+    <div class="wide-metric">
+      <div class="wide-metric-label">Run Success Rate</div>
+      <div class="wide-metric-value">96.2%</div>
+      <div class="wide-metric-note">142 of 148 recent runs</div>
+      <div class="wide-metric-bar"><div class="wide-metric-bar-fill" style="width:96%"></div></div>
+    </div>
+    <div class="wide-metric">
+      <div class="wide-metric-label">Active Agents</div>
+      <div class="wide-metric-value">24</div>
+      <div class="wide-metric-note">3 new this week</div>
+      <div class="wide-metric-bar"><div class="wide-metric-bar-fill" style="width:60%"></div></div>
+    </div>
+    <div class="wide-metric">
+      <div class="wide-metric-label">Total Runs</div>
+      <div class="wide-metric-value">1,429</div>
+      <div class="wide-metric-note">Last 30 days</div>
+      <div class="wide-metric-bar"><div class="wide-metric-bar-fill" style="width:78%"></div></div>
+    </div>
+    <div class="wide-metric">
+      <div class="wide-metric-label">Knowledge Bases</div>
+      <div class="wide-metric-value">18</div>
+      <div class="wide-metric-note">Connected</div>
+      <div class="wide-metric-bar"><div class="wide-metric-bar-fill" style="width:45%"></div></div>
+    </div>
+  </div>
+
+  <div class="content-grid">
+    <div class="content-col">
+      <div class="col-title">Recent Runs</div>
+      <div class="run-item">
+        <div class="run-status-icon ok">OK</div>
+        <div class="run-info">
+          <div class="run-info-name">Research Analyst</div>
+          <div class="run-info-meta">run_8f2a9c · Summarized Q3 trends</div>
+        </div>
+        <div class="run-dur">12.4s</div>
+      </div>
+      <div class="run-item">
+        <div class="run-status-icon ok">OK</div>
+        <div class="run-info">
+          <div class="run-info-name">Brand Strategist</div>
+          <div class="run-info-meta">run_7e1b4d · Positioning analysis</div>
+        </div>
+        <div class="run-dur">8.7s</div>
+      </div>
+      <div class="run-item">
+        <div class="run-status-icon fail">!</div>
+        <div class="run-info">
+          <div class="run-info-name">Competitor Scan</div>
+          <div class="run-info-meta">run_6c0a3e · Timeout error</div>
+        </div>
+        <div class="run-dur">—</div>
+      </div>
+      <div class="run-item">
+        <div class="run-status-icon run">⟳</div>
+        <div class="run-info">
+          <div class="run-info-name">Support Triage</div>
+          <div class="run-info-meta">run_5b9f2a · Classifying tickets</div>
+        </div>
+        <div class="run-dur">4.2s</div>
+      </div>
+    </div>
+
+    <div class="content-col">
+      <div class="col-title">Top Agents</div>
+      <div class="agent-row">
+        <div class="agent-avatar">RA</div>
+        <div class="agent-info">
+          <div class="agent-name">Research Analyst</div>
+          <div class="agent-meta">Claude Sonnet 4.6 · 6 tools</div>
+        </div>
+        <div class="agent-stat">
+          <div class="agent-stat-value">340</div>
+          <div class="agent-stat-label">runs</div>
+        </div>
+      </div>
+      <div class="agent-row">
+        <div class="agent-avatar">BS</div>
+        <div class="agent-info">
+          <div class="agent-name">Brand Strategist</div>
+          <div class="agent-meta">GPT-5.4 · 4 tools</div>
+        </div>
+        <div class="agent-stat">
+          <div class="agent-stat-value">128</div>
+          <div class="agent-stat-label">runs</div>
+        </div>
+      </div>
+      <div class="agent-row">
+        <div class="agent-avatar">CR</div>
+        <div class="agent-info">
+          <div class="agent-name">Code Reviewer</div>
+          <div class="agent-meta">Claude Opus 4.6 · 8 tools</div>
+        </div>
+        <div class="agent-stat">
+          <div class="agent-stat-value">89</div>
+          <div class="agent-stat-label">runs</div>
+        </div>
+      </div>
+      <div class="agent-row">
+        <div class="agent-avatar">CS</div>
+        <div class="agent-info">
+          <div class="agent-name">Competitor Scan</div>
+          <div class="agent-meta">GPT-5.4 · 3 tools</div>
+        </div>
+        <div class="agent-stat">
+          <div class="agent-stat-value">56</div>
+          <div class="agent-stat-label">runs</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <button class="bottom-btn primary">+ Create Agent</button>
+    <button class="bottom-btn">+ Create Tool</button>
+    <button class="bottom-btn">+ Ingest Knowledge</button>
+    <button class="bottom-btn">View API Reference</button>
+  </div>
+</div>
+
+</body>
+</html>

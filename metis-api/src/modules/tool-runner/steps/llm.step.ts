@@ -2,6 +2,18 @@ import type { StepContext } from '../../../types.js'
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
 
+export interface LlmProviderConfig {
+  base_url?: string
+}
+
+export function resolveChatCompletionsUrl(baseUrl?: string): string {
+  const normalized = baseUrl?.trim()
+  if (!normalized) return OPENROUTER_URL
+  if (normalized.endsWith('/chat/completions')) return normalized
+  if (normalized.endsWith('/v1')) return `${normalized}/chat/completions`
+  return `${normalized.replace(/\/+$/, '')}/chat/completions`
+}
+
 export interface LLMStepConfig {
   model?: string
   system_prompt?: string
@@ -78,10 +90,12 @@ export async function runLLMStep(
   agentModel: string,
   agentTemperature: number,
   context: StepContext,
-  apiKey?: string
+  apiKey?: string,
+  providerConfig?: LlmProviderConfig
 ): Promise<LLMStepResult> {
   const resolvedKey = apiKey
-  if (!resolvedKey) throw new Error('No OpenRouter API key provided. Set OPENROUTER_API_KEY in project secrets.')
+  if (!resolvedKey) throw new Error('No LLM API key provided. Set OPENROUTER_API_KEY or configure an LLM provider.')
+  const endpoint = resolveChatCompletionsUrl(providerConfig?.base_url)
   const model = config.model ?? agentModel
   const temperature = config.temperature ?? agentTemperature
 
@@ -114,7 +128,7 @@ export async function runLLMStep(
     }
   }
 
-  const res = await fetch(OPENROUTER_URL, {
+  const res = await fetch(endpoint, {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${resolvedKey}`,
@@ -125,7 +139,7 @@ export async function runLLMStep(
 
   if (!res.ok) {
     const text = await res.text()
-    throw new Error(`OpenRouter error ${res.status}: ${text}`)
+    throw new Error(`LLM provider error ${res.status}: ${text}`)
   }
 
   const data = await res.json() as {
@@ -171,10 +185,12 @@ export async function runLLMWithTools(
   model: string,
   temperature: number,
   tools: ToolDefinition[],
-  apiKey?: string
+  apiKey?: string,
+  providerConfig?: LlmProviderConfig
 ): Promise<LLMWithToolsResult> {
   const resolvedKey = apiKey
-  if (!resolvedKey) throw new Error('No OpenRouter API key provided. Set OPENROUTER_API_KEY in project secrets.')
+  if (!resolvedKey) throw new Error('No LLM API key provided. Set OPENROUTER_API_KEY or configure an LLM provider.')
+  const endpoint = resolveChatCompletionsUrl(providerConfig?.base_url)
 
   const body: Record<string, unknown> = { model, messages, temperature }
   if (tools.length > 0) {
@@ -182,7 +198,7 @@ export async function runLLMWithTools(
     body.tool_choice = 'auto'
   }
 
-  const res = await fetch(OPENROUTER_URL, {
+  const res = await fetch(endpoint, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${resolvedKey}`,
@@ -193,7 +209,7 @@ export async function runLLMWithTools(
 
   if (!res.ok) {
     const text = await res.text()
-    throw new Error(`OpenRouter error ${res.status}: ${text}`)
+    throw new Error(`LLM provider error ${res.status}: ${text}`)
   }
 
   const data = await res.json() as {

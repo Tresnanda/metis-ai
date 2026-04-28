@@ -15,7 +15,7 @@ Result:
 - Failed with `exit 1`.
 - Compose warned that `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` were unset.
 - Compose then stopped on `env file /mnt/c/Users/Bagus/Documents/Project_Nanda/metis/metis-api/.env not found`.
-- The repository also does not contain a `metis-ui` directory, so a full compose bring-up is not currently available from this workspace.
+- The repository does not contain a frontend app directory in this snapshot, so a full compose bring-up is not currently available from this workspace.
 
 ## Backend Direct Start
 

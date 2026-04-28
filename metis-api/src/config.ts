@@ -11,6 +11,7 @@ const envSchema = z.object({
   PYTHON_EXECUTOR_URL: z.string().url().default('http://metis-python-executor:8001'),
   API_BASE_URL: z.string().optional().default('http://localhost:3010'),
   ALLOW_SELF_SIGNUP: z.string().optional().default('true'),
+  DEV_BYPASS_PROJECT_ID: z.string().optional(),
 })
 
 export type Config = z.infer<typeof envSchema>

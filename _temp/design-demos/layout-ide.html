@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metis — IDE Workspace Layout</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #1e1e1e;
+    color: #d4d4d4;
+    -webkit-font-smoothing: antialiased;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* TOP TOOLBAR */
+  .toolbar {
+    height: 40px; background: #252526;
+    border-bottom: 1px solid #333;
+    display: flex; align-items: center; padding: 0 12px; gap: 8px;
+    flex-shrink: 0;
+  }
+  .toolbar-brand {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; color: #fff;
+    padding: 0 8px;
+  }
+  .toolbar-brand svg { width: 16px; height: 16px; stroke: #fff; }
+  .toolbar-divider { width: 1px; height: 20px; background: #333; margin: 0 4px; }
+  .toolbar-btn {
+    padding: 4px 12px; border-radius: 4px; font-size: 12px; font-weight: 500;
+    color: #ccc; cursor: pointer; transition: all 0.1s;
+  }
+  .toolbar-btn:hover { background: #3c3c3c; color: #fff; }
+  .toolbar-btn.active { background: #37373d; color: #fff; }
+  .toolbar-spacer { flex: 1; }
+  .toolbar-search {
+    width: 200px; padding: 4px 10px; border-radius: 4px;
+    background: #3c3c3c; border: 1px solid #3c3c3c;
+    font-size: 12px; color: #ccc; outline: none;
+  }
+  .toolbar-search::placeholder { color: #777; }
+
+  /* MAIN WORKSPACE */
+  .workspace { flex: 1; display: flex; overflow: hidden; }
+
+  /* COLLAPSIBLE SIDEBAR */
+  .sidebar {
+    width: 48px; background: #252526;
+    border-right: 1px solid #333;
+    display: flex; flex-direction: column;
+    align-items: center; padding: 8px 0; gap: 4px;
+    flex-shrink: 0;
+  }
+  .sidebar-icon {
+    width: 36px; height: 36px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: #858585; cursor: pointer; transition: all 0.15s;
+  }
+  .sidebar-icon:hover { color: #fff; background: #3c3c3c; }
+  .sidebar-icon.active { color: #fff; border-left: 2px solid #007acc; margin-left: -2px; }
+  .sidebar-icon svg { width: 20px; height: 20px; }
+  .sidebar-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
+
+  /* EXPLORER PANEL (when expanded) */
+  .explorer {
+    width: 220px; background: #252526;
+    border-right: 1px solid #333;
+    display: flex; flex-direction: column;
+    flex-shrink: 0;
+  }
+  .explorer-header {
+    padding: 10px 16px; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    color: #bbb; border-bottom: 1px solid #333;
+  }
+  .explorer-tree { padding: 8px 0; overflow-y: auto; }
+  .tree-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 16px 6px 20px; font-size: 13px;
+    color: #ccc; cursor: pointer; transition: all 0.1s;
+  }
+  .tree-item:hover { background: #2a2d2e; }
+  .tree-item.active { background: #37373d; color: #fff; }
+  .tree-item svg { width: 14px; height: 14px; opacity: 0.6; }
+  .tree-section {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 16px; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; color: #888; letter-spacing: 0.04em;
+    margin-top: 8px;
+  }
+
+  /* CENTER — EDITOR CANVAS */
+  .editor-area { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  /* TABS */
+  .tabs {
+    height: 36px; background: #2d2d2d;
+    display: flex; align-items: flex-end; padding-left: 8px;
+    border-bottom: 1px solid #333;
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 8px 16px; font-size: 12px; font-weight: 500;
+    color: #969696; background: #2d2d2d;
+    border-top: 1px solid #333; border-right: 1px solid #333;
+    cursor: pointer; display: flex; align-items: center; gap: 8px;
+    white-space: nowrap;
+  }
+  .tab.active { background: #1e1e1e; color: #fff; border-top: 1px solid #007acc; }
+  .tab-close { font-size: 14px; opacity: 0; }
+  .tab:hover .tab-close { opacity: 0.5; }
+
+  /* CANVAS */
+  .canvas {
+    flex: 1; overflow-y: auto; padding: 32px 40px;
+    background: #1e1e1e;
+  }
+  .canvas-title {
+    font-size: 24px; font-weight: 600; color: #fff; margin-bottom: 4px;
+  }
+  .canvas-sub { font-size: 13px; color: #888; margin-bottom: 32px; }
+
+  /* Code-like blocks for agent config */
+  .config-block {
+    background: #252526; border: 1px solid #333; border-radius: 6px;
+    margin-bottom: 20px; overflow: hidden;
+  }
+  .config-header {
+    padding: 10px 16px; background: #2d2d2d;
+    font-size: 12px; font-weight: 600; color: #bbb;
+    border-bottom: 1px solid #333;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .config-header svg { width: 14px; height: 14px; opacity: 0.6; }
+  .config-body { padding: 16px; }
+  .config-field {
+    margin-bottom: 16px;
+  }
+  .config-field:last-child { margin-bottom: 0; }
+  .config-label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    color: #888; letter-spacing: 0.05em; margin-bottom: 6px;
+  }
+  .config-input {
+    width: 100%; padding: 8px 12px; border-radius: 4px;
+    background: #3c3c3c; border: 1px solid #3c3c3c;
+    font-size: 13px; color: #d4d4d4; outline: none;
+    font-family: "JetBrains Mono", monospace;
+  }
+  .config-input:focus { border-color: #007acc; }
+  .config-textarea {
+    width: 100%; padding: 12px; border-radius: 4px;
+    background: #3c3c3c; border: 1px solid #3c3c3c;
+    font-size: 13px; color: #d4d4d4; outline: none;
+    font-family: "JetBrains Mono", monospace;
+    min-height: 120px; resize: vertical;
+  }
+  .config-textarea:focus { border-color: #007acc; }
+
+  /* Tool tags */
+  .tool-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .tool-tag {
+    padding: 6px 12px; border-radius: 4px; background: #37373d;
+    font-size: 12px; font-weight: 500; color: #ccc;
+    display: flex; align-items: center; gap: 6px;
+    border: 1px solid #444;
+  }
+  .tool-tag.active { border-color: #007acc; color: #fff; background: #094771; }
+  .tool-tag svg { width: 12px; height: 12px; }
+
+  /* BOTTOM PANEL — Terminal */
+  .bottom-panel {
+    height: 200px; background: #1e1e1e;
+    border-top: 1px solid #333;
+    display: flex; flex-direction: column;
+    flex-shrink: 0;
+  }
+  .bottom-tabs {
+    height: 28px; background: #252526;
+    display: flex; align-items: center; padding-left: 8px;
+    border-bottom: 1px solid #333;
+  }
+  .bottom-tab {
+    padding: 5px 14px; font-size: 11px; font-weight: 500;
+    color: #888; cursor: pointer; transition: all 0.1s;
+    border-bottom: 2px solid transparent;
+  }
+  .bottom-tab:hover { color: #ccc; }
+  .bottom-tab.active { color: #fff; border-bottom-color: #007acc; }
+  .bottom-content {
+    flex: 1; overflow-y: auto; padding: 12px 16px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px; line-height: 1.6;
+  }
+  .log-line { margin-bottom: 4px; }
+  .log-time { color: #858585; margin-right: 8px; }
+  .log-info { color: #4fc1ff; }
+  .log-success { color: #7ee787; }
+  .log-error { color: #f48771; }
+  .log-warn { color: #dcdcaa; }
+  .log-meta { color: #858585; }
+
+  /* Status bar */
+  .status-bar {
+    height: 22px; background: #007acc;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; font-size: 11px; color: #fff; flex-shrink: 0;
+  }
+  .status-left { display: flex; gap: 16px; }
+  .status-right { display: flex; gap: 16px; }
+  .status-item { display: flex; align-items: center; gap: 6px; }
+  .status-item svg { width: 12px; height: 12px; }
+</style>
+</head>
+<body>
+
+<!-- TOP TOOLBAR -->
+<header class="toolbar">
+  <div class="toolbar-brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/></svg>
+    Metis
+  </div>
+  <div class="toolbar-divider"></div>
+  <div class="toolbar-btn">File</div>
+  <div class="toolbar-btn">Edit</div>
+  <div class="toolbar-btn">View</div>
+  <div class="toolbar-btn">Run</div>
+  <div class="toolbar-btn">Tools</div>
+  <div class="toolbar-spacer"></div>
+  <input class="toolbar-search" placeholder="Search agents, tools, runs..." />
+  <div class="toolbar-btn active" style="background:#094771;">Agent Editor</div>
+</header>
+
+<!-- WORKSPACE -->
+<div class="workspace">
+
+  <!-- COLLAPSED SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-icon active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    </div>
+    <div class="sidebar-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 6v6m4.22-10.22l4.24-4.24M6.34 17.66l-4.24 4.24M23 12h-6m-6 0H1m20.24 4.24l-4.24-4.24M6.34 6.34L2.1 2.1"/></svg>
+    </div>
+    <div class="sidebar-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+    </div>
+    <div class="sidebar-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="sidebar-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </div>
+    </div>
+  </aside>
+
+  <!-- EXPLORER -->
+  <div class="explorer">
+    <div class="explorer-header">Explorer</div>
+    <div class="explorer-tree">
+      <div class="tree-section">▼ Workspace</div>
+      <div class="tree-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Research Analyst
+      </div>
+      <div class="tree-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Brand Strategist
+      </div>
+      <div class="tree-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Code Reviewer
+      </div>
+      <div class="tree-section">▼ Tools</div>
+      <div class="tree-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        Web Search
+      </div>
+      <div class="tree-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        Data Extractor
+      </div>
+      <div class="tree-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        Report Generator
+      </div>
+      <div class="tree-section">▼ Knowledge</div>
+      <div class="tree-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        Product Docs
+      </div>
+      <div class="tree-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        Market Research
+      </div>
+    </div>
+  </div>
+
+  <!-- EDITOR CANVAS -->
+  <div class="editor-area">
+    <div class="tabs">
+      <div class="tab active">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Research Analyst
+        <span class="tab-close">×</span>
+      </div>
+      <div class="tab">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Web Search Tool
+        <span class="tab-close">×</span>
+      </div>
+    </div>
+
+    <div class="canvas">
+      <div class="canvas-title">Research Analyst</div>
+      <div class="canvas-sub">agent_research_analyst_v2 · Claude Sonnet 4.6 · Published</div>
+
+      <div class="config-block">
+        <div class="config-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 6v6m4.22-10.22l4.24-4.24M6.34 17.66l-4.24 4.24M23 12h-6m-6 0H1m20.24 4.24l-4.24-4.24M6.34 6.34L2.1 2.1"/></svg>
+          Configuration
+        </div>
+        <div class="config-body">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="config-field">
+              <div class="config-label">Name</div>
+              <input class="config-input" value="Research Analyst" />
+            </div>
+            <div class="config-field">
+              <div class="config-label">Model</div>
+              <input class="config-input" value="anthropic/claude-sonnet-4-6" />
+            </div>
+          </div>
+          <div class="config-field">
+            <div class="config-label">Instructions</div>
+            <textarea class="config-textarea">Break down complex topics, find credible sources, and summarize insights with clear citations. Always verify facts against multiple sources before presenting conclusions.</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="config-block">
+        <div class="config-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          Attached Tools
+        </div>
+        <div class="config-body">
+          <div class="tool-tags">
+            <div class="tool-tag active">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              Web Search
+            </div>
+            <div class="tool-tag active">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Data Extractor
+            </div>
+            <div class="tool-tag">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Report Generator
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="config-block">
+        <div class="config-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Knowledge Bases
+        </div>
+        <div class="config-body">
+          <div class="tool-tags">
+            <div class="tool-tag active">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              Product Docs
+            </div>
+            <div class="tool-tag active">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              Market Research
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM PANEL — Terminal -->
+<div class="bottom-panel">
+  <div class="bottom-tabs">
+    <div class="bottom-tab active">Terminal</div>
+    <div class="bottom-tab">Output</div>
+    <div class="bottom-tab">Problems</div>
+    <div class="bottom-tab">Debug Console</div>
+  </div>
+  <div class="bottom-content">
+    <div class="log-line"><span class="log-time">14:32:01</span><span class="log-info">[INFO]</span> Agent "Research Analyst" triggered via API <span class="log-meta">run_id=run_8f2a9c</span></div>
+    <div class="log-line"><span class="log-time">14:32:02</span><span class="log-info">[INFO]</span> Tool "Web Search" executed <span class="log-meta">query="Q3 industry trends"</span></div>
+    <div class="log-line"><span class="log-time">14:32:05</span><span class="log-success">[SUCCESS]</span> Tool returned 12 results <span class="log-meta">latency=2.8s</span></div>
+    <div class="log-line"><span class="log-time">14:32:06</span><span class="log-info">[INFO]</span> Tool "Data Extractor" executed <span class="log-meta">sources=12</span></div>
+    <div class="log-line"><span class="log-time">14:32:08</span><span class="log-success">[SUCCESS]</span> Data extraction complete <span class="log-meta">fields=8</span></div>
+    <div class="log-line"><span class="log-time">14:32:10</span><span class="log-info">[INFO]</span> LLM inference started <span class="log-meta">model=claude-sonnet-4-6 tokens=2048</span></div>
+    <div class="log-line"><span class="log-time">14:32:13</span><span class="log-success">[SUCCESS]</span> Run completed <span class="log-meta">duration=12.4s status=completed</span></div>
+    <div class="log-line"><span class="log-time">14:32:14</span><span class="log-warn">[WARN]</span> Agent "Competitor Scan" failed <span class="log-meta">run_id=run_6c0a3e error=timeout</span></div>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <div class="status-left">
+    <div class="status-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 6v6m4.22-10.22l4.24-4.24M6.34 17.66l-4.24 4.24M23 12h-6m-6 0H1m20.24 4.24l-4.24-4.24M6.34 6.34L2.1 2.1"/></svg>
+      12 Agents Online
+    </div>
+    <div class="status-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      1,429 Runs
+    </div>
+  </div>
+  <div class="status-right">
+    <div class="status-item">API: 247ms</div>
+    <div class="status-item">UTF-8</div>
+    <div class="status-item">TypeScript React</div>
+  </div>
+</div>
+
+</body>
+</html>

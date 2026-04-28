@@ -15,6 +15,19 @@ import { initScheduleWorker } from './queue/trigger-schedule.worker.js'
 
 const app = Fastify({ logger: { level: 'info' } })
 
+function resolveAllowedOrigins() {
+  if (process.env.ALLOWED_ORIGINS) {
+    return process.env.ALLOWED_ORIGINS.split(',').map((origin) => origin.trim())
+  }
+
+  return [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost:4173',
+    'http://127.0.0.1:4173',
+  ]
+}
+
 // Health check (no auth)
 app.get('/health', async () => ({ status: 'ok', version: '1.0.0' }))
 
@@ -27,9 +40,7 @@ await app.register(rateLimit, {
   },
 })
 await app.register(cors, {
-  origin: process.env.ALLOWED_ORIGINS
-    ? process.env.ALLOWED_ORIGINS.split(',').map(s => s.trim())
-    : ['http://localhost:5173'],
+  origin: resolveAllowedOrigins(),
   credentials: true,
 })
 await app.register(errorHandlerPlugin)

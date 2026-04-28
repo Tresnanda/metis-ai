@@ -32,7 +32,7 @@ describe('runLLMStep', () => {
     })
   })
 
-  it('calls OpenRouter with correct model and messages', async () => {
+  it('calls default LLM endpoint with correct model and messages', async () => {
     const messages = [{ role: 'system', content: 'You are X' }, { role: 'user', content: 'hi' }]
     const result = await runLLMStep({}, messages, 'anthropic/claude-sonnet-4-6', 0, baseContext, 'sk-or-test')
 
@@ -50,14 +50,30 @@ describe('runLLMStep', () => {
   it('throws when no API key is provided', async () => {
     await expect(
       runLLMStep({}, [{ role: 'user', content: 'hi' }], 'anthropic/claude-sonnet-4-6', 0, baseContext)
-    ).rejects.toThrow('No OpenRouter API key provided')
+    ).rejects.toThrow('No LLM API key provided')
   })
 
   it('throws on non-ok response', async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 429, text: async () => 'rate limited' })
     await expect(
       runLLMStep({}, [{ role: 'user', content: 'hi' }], 'anthropic/claude-sonnet-4-6', 0, baseContext, 'sk-or-test')
-    ).rejects.toThrow('OpenRouter error 429')
+    ).rejects.toThrow('LLM provider error 429')
+  })
+
+  it('uses provider base_url when configured', async () => {
+    await runLLMStep(
+      { prompt: 'Hello provider' },
+      [],
+      'openai/gpt-4.1',
+      0,
+      baseContext,
+      'sk-test',
+      { base_url: 'https://api.openai.com/v1' },
+    )
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://api.openai.com/v1/chat/completions',
+      expect.any(Object),
+    )
   })
 
   it('sends multimodal content when images are configured', async () => {

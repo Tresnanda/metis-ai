@@ -1,0 +1,86 @@
+<h2>Page Layout Preview: Agent Editor + Tool Editor</h2>
+<p class="subtitle">Using Option 2 (A3 + frosted sidebar). Review structure, not final pixel polish.</p>
+
+<div class="cards">
+  <div class="card option" data-choice="agent-editor-layout" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">Agent Editor Layout</div>
+        <div class="mockup-body" style="height:320px;background:radial-gradient(100% 90% at 10% 20%,#dff4ff 0%,#e6ebff 32%,#f6e8ff 62%,#fff5ea 100%);padding:10px;border-radius:12px;">
+          <div style="display:flex;gap:10px;height:100%;">
+            <div style="width:210px;border-radius:14px;background:rgba(255,255,255,.58);backdrop-filter:blur(10px);padding:10px;box-shadow:0 10px 20px rgba(98,112,156,.16), inset 0 0 0 1px rgba(255,255,255,.55);font-size:12px;line-height:1.8;color:#24304a;">
+              <strong>Sidebar</strong><br>Overview<br>Agents<br>Tools<br>KBs<br>Runs<br>Conversations
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:10px;">
+              <div style="height:44px;border-radius:12px;background:rgba(255,255,255,.76);display:flex;align-items:center;padding:0 12px;color:#24304a;box-shadow:0 8px 20px rgba(98,112,156,.12);">
+                Agent Header · Name · Save · Publish
+              </div>
+              <div style="height:34px;border-radius:10px;background:rgba(255,255,255,.76);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12px;color:#33415f;">
+                Tabs: Configuration · Tools · Test Chat · Usage
+              </div>
+              <div style="flex:1;display:grid;grid-template-columns:1.2fr 1fr;gap:10px;">
+                <div style="border-radius:12px;background:#fff;padding:10px;box-shadow:0 8px 18px rgba(118,103,170,.1);font-size:12px;color:#31405f;">
+                  <strong>Left Form Pane</strong><br>System Prompt<br>Model + Params<br>Memory / Output Settings
+                </div>
+                <div style="display:grid;grid-template-rows:1fr 1fr;gap:10px;">
+                  <div style="border-radius:12px;background:#fff;padding:10px;font-size:12px;color:#31405f;">
+                    <strong>Attached Tools</strong><br>Order · Auto-execute · Params
+                  </div>
+                  <div style="border-radius:12px;background:#fff;padding:10px;font-size:12px;color:#31405f;">
+                    <strong>Inline Test Chat</strong><br>Quick run + output preview
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Agent Editor</h3>
+      <p>Full-page editor route with tabs and split editing/testing panes.</p>
+    </div>
+  </div>
+
+  <div class="card option" data-choice="tool-editor-layout" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">Tool Editor (n8n-style Canvas)</div>
+        <div class="mockup-body" style="height:320px;background:radial-gradient(100% 90% at 10% 20%,#dff4ff 0%,#e6ebff 32%,#f6e8ff 62%,#fff5ea 100%);padding:10px;border-radius:12px;">
+          <div style="display:flex;gap:10px;height:100%;">
+            <div style="width:210px;border-radius:14px;background:rgba(255,255,255,.58);backdrop-filter:blur(10px);padding:10px;box-shadow:0 10px 20px rgba(98,112,156,.16), inset 0 0 0 1px rgba(255,255,255,.55);font-size:12px;line-height:1.8;color:#24304a;">
+              <strong>Sidebar</strong><br>Overview<br>Agents<br>Tools<br>KBs<br>Runs<br>Conversations
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:10px;">
+              <div style="height:44px;border-radius:12px;background:rgba(255,255,255,.76);display:flex;align-items:center;padding:0 12px;color:#24304a;box-shadow:0 8px 20px rgba(98,112,156,.12);">
+                Tool Header · Run · Save · Publish
+              </div>
+              <div style="flex:1;display:grid;grid-template-columns:220px 1fr 320px;gap:10px;">
+                <div style="border-radius:12px;background:#fff;padding:10px;font-size:12px;color:#31405f;">
+                  <strong>Node Palette</strong><br>LLM<br>API<br>CODE<br>KB<br>MCP<br>TRANSFORM<br>LOOP<br>CONDITION
+                </div>
+                <div style="border-radius:12px;background:#fff;padding:10px;position:relative;overflow:hidden;">
+                  <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(98,112,156,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(98,112,156,.09) 1px,transparent 1px);background-size:22px 22px;"></div>
+                  <div style="position:relative;height:100%;font-size:12px;color:#31405f;">
+                    <div style="position:absolute;left:20px;top:24px;background:#f8fbff;border-radius:10px;padding:6px 10px;box-shadow:0 6px 16px rgba(100,120,170,.16);">Trigger</div>
+                    <div style="position:absolute;left:180px;top:96px;background:#f8fbff;border-radius:10px;padding:6px 10px;box-shadow:0 6px 16px rgba(100,120,170,.16);">LLM_STEP</div>
+                    <div style="position:absolute;left:360px;top:52px;background:#f8fbff;border-radius:10px;padding:6px 10px;box-shadow:0 6px 16px rgba(100,120,170,.16);">API_STEP</div>
+                    <div style="position:absolute;left:420px;top:170px;background:#f8fbff;border-radius:10px;padding:6px 10px;box-shadow:0 6px 16px rgba(100,120,170,.16);">TRANSFORM</div>
+                    <div style="position:absolute;left:90px;top:190px;font-size:11px;opacity:.7;">Curved connectors + zoom/pan controls</div>
+                  </div>
+                </div>
+                <div style="border-radius:12px;background:#fff;padding:10px;font-size:12px;color:#31405f;">
+                  <strong>Node Inspector</strong><br>Selected node config<br>Inputs/outputs mapping<br>Secrets/params interpolation<br><br><strong>Run Preview</strong><br>Step output<br>Error details
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Tool Editor</h3>
+      <p>n8n-style graph-first workflow with palette, canvas, and inspector.</p>
+    </div>
+  </div>
+</div>

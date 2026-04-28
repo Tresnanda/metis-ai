@@ -1,0 +1,61 @@
+<h2>Custom Palette Validation</h2>
+<p class="subtitle">Applied exactly as requested: calm base, muted orientation accents, low-contrast depth.</p>
+
+<div class="mockup">
+  <div class="mockup-header">Metis · Palette System Preview</div>
+  <div class="mockup-body" style="height:430px;background:#FAF9F6;padding:12px;border-radius:12px;">
+    <div style="display:flex;gap:12px;height:100%;">
+      <div style="width:230px;background:#F8F8F7;border-radius:14px;padding:12px;box-shadow:0 2px 8px rgba(40,48,62,.06);border:1px solid rgba(36,44,58,.08);color:#2f3747;font-size:12px;line-height:1.9;">
+        <div style="font-weight:700;letter-spacing:.06em;margin-bottom:8px;">METIS</div>
+        <div style="padding:4px 8px;border-radius:8px;">Overview</div>
+        <div style="padding:4px 8px;border-radius:8px;background:rgba(123,130,196,.16);color:#5b61a6;"><b>Tools (active)</b></div>
+        <div style="padding:4px 8px;border-radius:8px;">Runs</div>
+        <div style="padding:4px 8px;border-radius:8px;">Conversations</div>
+      </div>
+
+      <div style="flex:1;display:flex;flex-direction:column;gap:10px;">
+        <div style="height:44px;border-radius:12px;background:#FFFFFF;border:1px solid rgba(36,44,58,.08);display:flex;align-items:center;justify-content:space-between;padding:0 12px;color:#323a4b;box-shadow:0 2px 8px rgba(40,48,62,.05);">
+          <span>Tool Editor</span>
+          <div style="display:flex;gap:8px;">
+            <span style="padding:6px 10px;border-radius:8px;background:#7B82C4;color:#fff;font-size:12px;">Run Tool</span>
+            <span style="padding:6px 10px;border-radius:8px;background:#F0F2F5;color:#4a5469;font-size:12px;border:1px solid rgba(36,44,58,.08);">+ Add Node</span>
+          </div>
+        </div>
+
+        <div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:10px;">
+          <div style="background:#F0F2F5;border-radius:12px;border:1px solid rgba(36,44,58,.08);position:relative;overflow:hidden;">
+            <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(70,80,96,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(70,80,96,.08) 1px,transparent 1px);background-size:24px 24px;"></div>
+            <div style="position:relative;padding:12px;font-size:12px;color:#364052;">
+              <div style="display:flex;gap:8px;margin-bottom:12px;">
+                <span style="padding:4px 8px;border-radius:999px;background:#A8C4DC;">LLM</span>
+                <span style="padding:4px 8px;border-radius:999px;background:#F5E6C0;">API</span>
+                <span style="padding:4px 8px;border-radius:999px;background:#F2C8D0;">Transform</span>
+                <span style="padding:4px 8px;border-radius:999px;background:#C4DCCA;">KB</span>
+              </div>
+              <div style="display:flex;gap:10px;">
+                <div style="padding:8px 10px;border-radius:10px;background:#FFFFFF;border:1px solid rgba(36,44,58,.08);box-shadow:0 2px 8px rgba(40,48,62,.05);">Node A</div>
+                <div style="padding:8px 10px;border-radius:10px;background:#FFFFFF;border:2px solid rgba(123,130,196,.55);box-shadow:0 2px 8px rgba(40,48,62,.05);"><b>Node B (selected)</b></div>
+                <div style="padding:8px 10px;border-radius:10px;background:#FFFFFF;border:1px solid rgba(36,44,58,.08);box-shadow:0 2px 8px rgba(40,48,62,.05);">Node C</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="background:#FFFFFF;border-radius:12px;border:1px solid rgba(36,44,58,.08);padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 8px rgba(40,48,62,.05);font-size:12px;color:#364052;">
+            <div style="background:#F8F8F7;border-radius:10px;padding:8px;border:1px solid rgba(36,44,58,.06);">
+              <b>Tool Config</b><br>Name · Description · Input Schema
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div style="background:rgba(91,155,213,.14);border-radius:8px;padding:6px;color:#3f78a8;">Info</div>
+              <div style="background:rgba(109,179,126,.14);border-radius:8px;padding:6px;color:#4f8f61;">Success</div>
+              <div style="background:rgba(232,168,76,.18);border-radius:8px;padding:6px;color:#a06f2a;">Warning</div>
+              <div style="background:rgba(217,107,107,.16);border-radius:8px;padding:6px;color:#a55555;">Danger</div>
+            </div>
+            <div style="background:#F8F8F7;border-radius:10px;padding:8px;border:1px solid rgba(36,44,58,.06);">
+              <b>Run Logs + Output</b><br>Low-contrast panel styling, color only for state orientation.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
