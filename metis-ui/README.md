@@ -1,73 +1,87 @@
-# React + TypeScript + Vite
+# Metis UI
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The frontend application for Metis — a creative command center for building, testing, and running AI agents.
 
-Currently, two official plugins are available:
+## Tech Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **React 19** + **TypeScript**
+- **Vite** (build tool)
+- **Tailwind CSS v4** (utility-first styling)
+- **shadcn/ui** (component primitives)
+- **React Router v7** (routing)
+- **TanStack Query** (server state management)
+- **GSAP + ScrollTrigger** (landing page animations)
+- **@xyflow/react** (tool canvas node editor)
+- **Supabase** (auth client)
 
-## React Compiler
+## Design System
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Pentagram Discipline
+Maximum contrast, editorial typography, and a single electric blue accent against a strict black-and-white palette.
 
-## Expanding the ESLint configuration
+| Token | Value | Usage |
+|-------|-------|-------|
+| Background | `#ffffff` | Page background |
+| Foreground | `#0a0a0a` | Primary text |
+| Primary | `#0066ff` | CTAs, active states, handles |
+| Muted | `#f5f5f5` | Secondary surfaces |
+| Sidebar | `#0a0a0a` | Dark ink sidebar |
+| Border | `rgba(0,0,0,0.08)` | Hairline borders |
+| Radius | `0.5rem` | Universal corners |
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### Layout
+- **Sidebar**: Fixed 64px icon-only dark slab. Active state uses `#0066ff` indicator. Tooltips on hover.
+- **Header**: Sticky top bar with border-bottom, white background.
+- **Content**: Full-width fluid with `p-4 md:p-6` padding.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+### Page Patterns
+- **Overview**: Bento grid (3-column responsive)
+- **List pages**: Filter bar + card grid
+- **Editor pages**: Two-column XL (editor + inspector)
+- **Detail pages**: Two-column split
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Development
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+# Install dependencies
+npm install
+
+# Start dev server
+npm run dev
+
+# Type check
+npx tsc --noEmit
+
+# Run tests
+npm test
+
+# Build for production
+npm run build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Project Structure
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
 ```
+src/
+  app/              # Router, auth gate, providers
+  components/       # UI components, layout, tool canvas
+  data/             # Mock data, nav items
+  hooks/            # Custom hooks
+  lib/              # API client, utilities, presenters
+  pages/            # Page components (all routes)
+  index.css         # Tailwind entry + design tokens
+```
+
+## Environment Variables
+
+Create a `.env` file:
+
+```env
+VITE_SUPABASE_URL=
+VITE_SUPABASE_ANON_KEY=
+VITE_PUBLIC_API_BASE_URL=http://127.0.0.1:3010
+```
+
+## API Integration
+
+The frontend communicates with `metis-api` at the base URL configured in `VITE_PUBLIC_API_BASE_URL`. See the root `AGENTS.md` for the full API contract.

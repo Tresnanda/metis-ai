@@ -186,6 +186,46 @@ Run from `metis-api/` unless noted.
   - Migration impact (`supabase/migrations/*`) and config changes (`.env`, compose).
   - Screenshots/log snippets only when they clarify runtime behavior.
 
+## Frontend Design System (metis-ui)
+
+### Visual Direction: Pentagram Discipline
+The UI follows a **Pentagram-inspired design philosophy**: maximum contrast, editorial typography, and a single electric blue accent against a strict black-and-white palette.
+
+### Design Tokens
+| Token | Value | Usage |
+|-------|-------|-------|
+| `--background` | `#ffffff` | Page background |
+| `--foreground` | `#0a0a0a` | Primary text (ink) |
+| `--primary` | `#0066ff` | Electric blue — CTAs, active states, handles |
+| `--muted` | `#f5f5f5` | Subtle backgrounds, secondary surfaces |
+| `--sidebar` | `#0a0a0a` | Dark ink sidebar background |
+| `--border` | `rgba(0,0,0,0.08)` | Hairline borders everywhere |
+| `--radius` | `0.5rem` | Universal corner radius |
+
+### Layout Architecture
+- **Sidebar**: Fixed 64px icon-only dark slab (`#0a0a0a`). Active state uses `#0066ff` indicator. No text labels, tooltips on hover.
+- **Header**: Sticky top bar with border-bottom, white background, page title + search + project switcher.
+- **Content**: Full-width fluid layout with `p-4 md:p-6` padding. No max-width constraint — respects viewport.
+
+### Page Layout Patterns
+- **Overview**: Bento grid — 3-column responsive grid with mixed card sizes (2-wide hero + 1-wide sidebar).
+- **List pages** (Agents, Tools, KB, Runs, Conversations): Filter bar + card grid (1-col mobile, 2-col desktop).
+- **Editor pages** (Agent Editor, Tool Editor): Two-column XL layout (editor left, inspector/tester right).
+- **Detail pages**: Two-column split (content left, metadata/actions right).
+
+### Component Conventions
+- **Primary action**: `bg-[#0066ff]` with white text, `rounded-md`, `h-9` or `h-10`.
+- **Secondary action**: `variant="outline"` or muted background.
+- **Danger action**: `text-destructive` with `hover:bg-destructive/5`.
+- **Cards**: `metis-panel` (white bg, border, shadow-sm) or `metis-panel-soft` (muted bg).
+- **Status badges**: `emerald` for success/published, `amber` for draft, `red` for failed, blue for running.
+- **Inputs**: `bg-background` or `bg-muted`, `rounded-md`, no heavy shadows.
+
+### Animation Approach
+- Landing page uses GSAP with ScrollTrigger for scroll-reveal animations.
+- App pages use minimal, purposeful motion only (no bouncy entrances).
+- React Flow canvas nodes use CSS transitions for selection states.
+
 ## Security & Configuration Tips
 - Never commit secrets. Keep runtime credentials in `metis-api/.env`.
 - Treat `SUPABASE_SERVICE_ROLE_KEY` and API keys as sensitive.
